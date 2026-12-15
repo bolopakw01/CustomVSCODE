@@ -53,39 +53,60 @@ function Strip-WorkbenchInjections {
     return $out
 }
 
+function Restore-HtmlEntrypoint {
+    param(
+        [string]$TargetDir,
+        [string]$HtmlFileName,
+        [string]$BackupFileName
+    )
+
+    $htmlPath = Join-Path $TargetDir $HtmlFileName
+    if (-not (Test-Path $htmlPath)) { return }
+
+    $bakPath = Join-Path $TargetDir $BackupFileName
+    $oldCustomCssBaks = $null
+    if ($HtmlFileName -eq "workbench.html") {
+        $oldCustomCssBaks = Get-ChildItem -Path $TargetDir -Filter "workbench.*.bak-custom-css" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending
+    }
+
+    if (Test-Path $bakPath) {
+        Copy-Item -Path $bakPath -Destination $htmlPath -Force
+        Remove-Item -Path $bakPath -Force -ErrorAction SilentlyContinue
+        foreach ($b in @($oldCustomCssBaks)) {
+            Remove-Item -Path $b.FullName -Force -ErrorAction SilentlyContinue
+        }
+        Write-Host "$HtmlFileName dipulihkan dari backup." -ForegroundColor Cyan
+    } elseif ($oldCustomCssBaks) {
+        $bakFile = $oldCustomCssBaks | Select-Object -First 1
+        Copy-Item -Path $bakFile.FullName -Destination $htmlPath -Force
+        foreach ($b in @($oldCustomCssBaks)) {
+            Remove-Item -Path $b.FullName -Force -ErrorAction SilentlyContinue
+        }
+        Write-Host "$HtmlFileName dipulihkan dari backup." -ForegroundColor Cyan
+    } else {
+        $html = [System.IO.File]::ReadAllText($htmlPath, $utf8NoBom)
+        $cleaned = Strip-WorkbenchInjections -HtmlText $html
+        [System.IO.File]::WriteAllText($htmlPath, $cleaned, $utf8NoBom)
+        Write-Host "Tag custom CSS/JS dihapus dari $HtmlFileName." -ForegroundColor Cyan
+    }
+
+    foreach ($f in @("mac-window-controls.css", "chalkflow-bg.js", "originkit-text-fx.js")) {
+        $p = Join-Path $TargetDir $f
+        if (Test-Path $p) {
+            Remove-Item -Path $p -Force
+        }
+    }
+}
+
 Write-Host "=== Matcha Acid CustomVSCODE Uninstaller ===" -ForegroundColor Yellow
 
 $workbenchDir = Find-WorkbenchDir -OverrideDir $VSCodeInstallDir
-$wbHtmlPath = Join-Path $workbenchDir "workbench.html"
-$wbBakPath = Join-Path $workbenchDir "workbench.html.bak-matcha-acid"
-$oldCustomCssBaks = Get-ChildItem -Path $workbenchDir -Filter "workbench.*.bak-custom-css" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending
+Restore-HtmlEntrypoint -TargetDir $workbenchDir -HtmlFileName "workbench.html" -BackupFileName "workbench.html.bak-matcha-acid"
 
-if (Test-Path $wbBakPath) {
-    Copy-Item -Path $wbBakPath -Destination $wbHtmlPath -Force
-    Remove-Item -Path $wbBakPath -Force -ErrorAction SilentlyContinue
-    foreach ($b in @($oldCustomCssBaks)) {
-        Remove-Item -Path $b.FullName -Force -ErrorAction SilentlyContinue
-    }
-    Write-Host "workbench.html dipulihkan dari backup." -ForegroundColor Cyan
-} elseif ($oldCustomCssBaks) {
-    $bakFile = $oldCustomCssBaks | Select-Object -First 1
-    Copy-Item -Path $bakFile.FullName -Destination $wbHtmlPath -Force
-    foreach ($b in @($oldCustomCssBaks)) {
-        Remove-Item -Path $b.FullName -Force -ErrorAction SilentlyContinue
-    }
-    Write-Host "workbench.html dipulihkan dari backup." -ForegroundColor Cyan
-} else {
-    $html = [System.IO.File]::ReadAllText($wbHtmlPath, $utf8NoBom)
-    $cleaned = Strip-WorkbenchInjections -HtmlText $html
-    [System.IO.File]::WriteAllText($wbHtmlPath, $cleaned, $utf8NoBom)
-    Write-Host "Tag custom CSS/JS dihapus dari workbench.html." -ForegroundColor Cyan
-}
-
-foreach ($f in @("mac-window-controls.css", "chalkflow-bg.js", "originkit-text-fx.js")) {
-    $p = Join-Path $workbenchDir $f
-    if (Test-Path $p) {
-        Remove-Item -Path $p -Force
-    }
+$vsOutDir = Split-Path -Path (Split-Path -Path (Split-Path -Path $workbenchDir -Parent) -Parent) -Parent
+$sessionsDir = Join-Path $vsOutDir "sessions\electron-browser"
+if (Test-Path (Join-Path $sessionsDir "sessions.html")) {
+    Restore-HtmlEntrypoint -TargetDir $sessionsDir -HtmlFileName "sessions.html" -BackupFileName "sessions.html.bak-matcha-acid"
 }
 
 $legacyUserCss = Join-Path $env:APPDATA "Code\User\mac-window-controls.css"

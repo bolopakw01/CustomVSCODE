@@ -578,6 +578,7 @@
 .monaco-workbench .part.editor .editor-group-container.empty {
   position: relative !important;
   overflow: hidden !important;
+  opacity: 1 !important;
 }
 
 .monaco-workbench .part.editor .editor-group-container.empty > .matcha-chalkflow-canvas {
@@ -590,9 +591,11 @@
   display: block !important;
 }
 
+.monaco-workbench .part.editor .editor-group-container.empty > .editor-group-watermark-wrapper,
 .monaco-workbench .part.editor .editor-group-container.empty > .editor-group-watermark {
   position: relative !important;
   z-index: 1 !important;
+  background: transparent !important;
 }
 
 .monaco-workbench .part.editor .editor-group-container:not(.empty) > .matcha-chalkflow-canvas {

@@ -68,6 +68,59 @@ function Strip-WorkbenchInjections {
     return $out
 }
 
+function Patch-HtmlEntrypoint {
+    param(
+        [string]$TargetDir,
+        [string]$HtmlFileName,
+        [string]$BackupFileName,
+        [string]$SrcCustomDir
+    )
+
+    Copy-Item -Path (Join-Path $SrcCustomDir "mac-window-controls.css") -Destination (Join-Path $TargetDir "mac-window-controls.css") -Force
+    Copy-Item -Path (Join-Path $SrcCustomDir "chalkflow-bg.js") -Destination (Join-Path $TargetDir "chalkflow-bg.js") -Force
+    Copy-Item -Path (Join-Path $SrcCustomDir "originkit-text-fx.js") -Destination (Join-Path $TargetDir "originkit-text-fx.js") -Force
+
+    $htmlPath = Join-Path $TargetDir $HtmlFileName
+    $bakPath = Join-Path $TargetDir $BackupFileName
+
+    if (-not (Test-Path $bakPath)) {
+        $oldCustomCssBaks = $null
+        if ($HtmlFileName -eq "workbench.html") {
+            $oldCustomCssBaks = Get-ChildItem -Path $TargetDir -Filter "workbench.*.bak-custom-css" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending
+        }
+        if ($oldCustomCssBaks) {
+            $firstOldBak = $oldCustomCssBaks | Select-Object -First 1
+            Copy-Item -Path $firstOldBak.FullName -Destination $bakPath -Force
+            foreach ($oldBak in @($oldCustomCssBaks)) {
+                Remove-Item -Path $oldBak.FullName -Force -ErrorAction SilentlyContinue
+            }
+        } else {
+            $currentHtml = [System.IO.File]::ReadAllText($htmlPath, $utf8NoBom)
+            $cleanHtml = Strip-WorkbenchInjections -HtmlText $currentHtml
+            [System.IO.File]::WriteAllText($bakPath, $cleanHtml, $utf8NoBom)
+        }
+    }
+
+    $baseHtml = [System.IO.File]::ReadAllText($bakPath, $utf8NoBom)
+    $baseHtml = Strip-WorkbenchInjections -HtmlText $baseHtml
+    if (-not $baseHtml.Contains("</head>")) {
+        throw "Tag </head> tidak ditemukan pada $htmlPath"
+    }
+
+    $nl = "`r`n"
+    $injectBlock = (
+        "<!-- MATCHA-ACID-START -->" + $nl +
+        '<link rel="stylesheet" href="./mac-window-controls.css">' + $nl +
+        '<script src="./chalkflow-bg.js" defer></script>' + $nl +
+        '<script src="./originkit-text-fx.js" defer></script>' + $nl +
+        "<!-- MATCHA-ACID-END -->" + $nl +
+        "</head>"
+    )
+
+    $patchedHtml = $baseHtml.Replace("</head>", $injectBlock)
+    [System.IO.File]::WriteAllText($htmlPath, $patchedHtml, $utf8NoBom)
+}
+
 Write-Host "=== Matcha Acid CustomVSCODE Installer (Standalone) ===" -ForegroundColor Green
 
 $repoRoot = $PSScriptRoot
@@ -140,55 +193,24 @@ $extOutJson = ConvertTo-Json -InputObject $extList.ToArray() -Depth 20 -Compress
 [System.IO.File]::WriteAllText($extJsonPath, $extOutJson, $utf8NoBom)
 Write-Host "[1/3] Theme & Icon Theme terpasang ke $dstThemeDir" -ForegroundColor Cyan
 
-# 2. Copy CSS/JS & patch workbench.html standalone (tanpa ekstensi Custom CSS/JS)
+# 2. Copy CSS/JS & patch workbench.html (+ sessions.html bila ada) secara standalone
 $workbenchDir = Find-WorkbenchDir -OverrideDir $VSCodeInstallDir
-Copy-Item -Path (Join-Path $srcCustomDir "mac-window-controls.css") -Destination (Join-Path $workbenchDir "mac-window-controls.css") -Force
-Copy-Item -Path (Join-Path $srcCustomDir "chalkflow-bg.js") -Destination (Join-Path $workbenchDir "chalkflow-bg.js") -Force
-Copy-Item -Path (Join-Path $srcCustomDir "originkit-text-fx.js") -Destination (Join-Path $workbenchDir "originkit-text-fx.js") -Force
+Patch-HtmlEntrypoint -TargetDir $workbenchDir -HtmlFileName "workbench.html" -BackupFileName "workbench.html.bak-matcha-acid" -SrcCustomDir $srcCustomDir
+
+$vsOutDir = Split-Path -Path (Split-Path -Path (Split-Path -Path $workbenchDir -Parent) -Parent) -Parent
+$sessionsDir = Join-Path $vsOutDir "sessions\electron-browser"
+if (Test-Path (Join-Path $sessionsDir "sessions.html")) {
+    Patch-HtmlEntrypoint -TargetDir $sessionsDir -HtmlFileName "sessions.html" -BackupFileName "sessions.html.bak-matcha-acid" -SrcCustomDir $srcCustomDir
+    Write-Host "[2/3] CSS & JS standalone terpasang di $workbenchDir dan $sessionsDir" -ForegroundColor Cyan
+} else {
+    Write-Host "[2/3] CSS & JS standalone terpasang di $workbenchDir" -ForegroundColor Cyan
+}
 
 # Bersihkan sisa CSS lama di Code\User bila ada
 $legacyUserCss = Join-Path $env:APPDATA "Code\User\mac-window-controls.css"
 if (Test-Path $legacyUserCss) {
     Remove-Item -Path $legacyUserCss -Force
 }
-
-$wbHtmlPath = Join-Path $workbenchDir "workbench.html"
-$wbBakPath = Join-Path $workbenchDir "workbench.html.bak-matcha-acid"
-
-if (-not (Test-Path $wbBakPath)) {
-    $oldCustomCssBaks = Get-ChildItem -Path $workbenchDir -Filter "workbench.*.bak-custom-css" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending
-    if ($oldCustomCssBaks) {
-        $firstOldBak = $oldCustomCssBaks | Select-Object -First 1
-        Copy-Item -Path $firstOldBak.FullName -Destination $wbBakPath -Force
-        foreach ($oldBak in @($oldCustomCssBaks)) {
-            Remove-Item -Path $oldBak.FullName -Force -ErrorAction SilentlyContinue
-        }
-    } else {
-        $currentHtml = [System.IO.File]::ReadAllText($wbHtmlPath, $utf8NoBom)
-        $cleanHtml = Strip-WorkbenchInjections -HtmlText $currentHtml
-        [System.IO.File]::WriteAllText($wbBakPath, $cleanHtml, $utf8NoBom)
-    }
-}
-
-$baseHtml = [System.IO.File]::ReadAllText($wbBakPath, $utf8NoBom)
-$baseHtml = Strip-WorkbenchInjections -HtmlText $baseHtml
-if (-not $baseHtml.Contains("</head>")) {
-    throw "Tag </head> tidak ditemukan pada $wbHtmlPath"
-}
-
-$nl = "`r`n"
-$injectBlock = (
-    "<!-- MATCHA-ACID-START -->" + $nl +
-    '<link rel="stylesheet" href="./mac-window-controls.css">' + $nl +
-    '<script src="./chalkflow-bg.js" defer></script>' + $nl +
-    '<script src="./originkit-text-fx.js" defer></script>' + $nl +
-    "<!-- MATCHA-ACID-END -->" + $nl +
-    "</head>"
-)
-
-$patchedHtml = $baseHtml.Replace("</head>", $injectBlock)
-[System.IO.File]::WriteAllText($wbHtmlPath, $patchedHtml, $utf8NoBom)
-Write-Host "[2/3] CSS & JS standalone terpasang di $workbenchDir" -ForegroundColor Cyan
 
 # 3. Merge settings.json
 if (-not $SkipSettings) {
@@ -266,5 +288,10 @@ if ($InstallExtensions) {
 }
 
 Write-Host ""
-Write-Host "Selesai! Silakan buka atau restart VS Code Anda." -ForegroundColor Green
+$runningCode = Get-Process -Name "Code" -ErrorAction SilentlyContinue
+if ($runningCode) {
+    Write-Host "PERHATIAN: VS Code masih berjalan! Tutup SEMUA jendela VS Code lalu buka kembali (atau tekan Ctrl+Shift+P -> Developer: Reload Window) agar patch HTML aktif." -ForegroundColor Yellow
+} else {
+    Write-Host "Selesai! Silakan buka VS Code Anda." -ForegroundColor Green
+}
 Write-Host "Catatan: Jika muncul banner 'Your Code installation appears to be corrupt', klik ikon gear -> Don't Show Again." -ForegroundColor Gray
