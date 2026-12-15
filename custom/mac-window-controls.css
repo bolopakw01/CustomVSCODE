@@ -371,11 +371,15 @@
 .monaco-workbench .part.titlebar .agent-status-label .folder-location-name,
 .monaco-workbench .part.titlebar .agent-status-title,
 .monaco-workbench .part.titlebar .agent-status-pill:hover .agent-status-label,
-.monaco-workbench .part.titlebar .agent-status-input-area:hover .agent-status-label,
-.monaco-workbench .part.editor .tabs-container > .tab.active .label-name {
+.monaco-workbench .part.titlebar .agent-status-input-area:hover .agent-status-label {
   color: #B8F25A !important;
   font-weight: 600 !important;
   opacity: 1 !important;
+}
+
+.monaco-workbench .part.editor .tabs-container > .tab.active .label-name {
+  color: #FF5F57 !important;
+  font-weight: 600 !important;
 }
 
 .monaco-workbench .part.titlebar .agent-status-label .folder-location-separator,
@@ -489,8 +493,8 @@
 
 .monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.active {
   background: linear-gradient(180deg, #1E242E 0%, #161A22 100%) !important;
-  border-color: rgba(184, 242, 90, 0.34) !important;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 95, 87, 0.44) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 95, 87, 0.14) !important;
   transform: translateY(0) !important;
 }
 
@@ -503,7 +507,7 @@
   width: 24px !important;
   height: 2px !important;
   border-radius: 9999px !important;
-  background: #B8F25A !important;
+  background: #FF5F57 !important;
 }
 
 .monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab .tab-actions .action-label.codicon-close {
