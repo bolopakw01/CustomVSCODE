@@ -1,0 +1,104 @@
+param(
+    [string]$VSCodeInstallDir,
+    [switch]$RemoveTheme
+)
+
+$ErrorActionPreference = "Stop"
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+
+function Find-WorkbenchDir {
+    param([string]$OverrideDir)
+
+    $roots = New-Object System.Collections.ArrayList
+    if ($OverrideDir) {
+        [void]$roots.Add($OverrideDir)
+    } else {
+        if ($env:LOCALAPPDATA) { [void]$roots.Add((Join-Path $env:LOCALAPPDATA "Programs\Microsoft VS Code")) }
+        if ($env:ProgramFiles) { [void]$roots.Add((Join-Path $env:ProgramFiles "Microsoft VS Code")) }
+        if (${env:ProgramFiles(x86)}) { [void]$roots.Add((Join-Path ${env:ProgramFiles(x86)} "Microsoft VS Code")) }
+    }
+
+    $candidates = New-Object System.Collections.ArrayList
+    foreach ($root in $roots) {
+        if (-not (Test-Path $root)) { continue }
+        $patterns = @(
+            (Join-Path $root "*\resources\app\out\vs\code\electron-browser\workbench\workbench.html"),
+            (Join-Path $root "*\resources\app\out\vs\code\electron-sandbox\workbench\workbench.html"),
+            (Join-Path $root "resources\app\out\vs\code\electron-browser\workbench\workbench.html"),
+            (Join-Path $root "resources\app\out\vs\code\electron-sandbox\workbench\workbench.html")
+        )
+        foreach ($pat in $patterns) {
+            $found = Get-Item -Path $pat -ErrorAction SilentlyContinue
+            if ($found) {
+                foreach ($f in @($found)) {
+                    [void]$candidates.Add($f)
+                }
+            }
+        }
+    }
+
+    if ($candidates.Count -eq 0) {
+        throw "Folder instalasi VS Code (workbench.html) tidak ditemukan. Gunakan parameter -VSCodeInstallDir."
+    }
+
+    $latest = $candidates | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    return $latest.DirectoryName
+}
+
+Write-Host "=== Matcha Acid CustomVSCODE Uninstaller ===" -ForegroundColor Yellow
+
+$workbenchDir = Find-WorkbenchDir -OverrideDir $VSCodeInstallDir
+$wbHtmlPath = Join-Path $workbenchDir "workbench.html"
+$bakFiles = Get-ChildItem -Path $workbenchDir -Filter "workbench.*.bak-custom-css" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending
+
+if ($bakFiles) {
+    $bakFile = $bakFiles | Select-Object -First 1
+    Copy-Item -Path $bakFile.FullName -Destination $wbHtmlPath -Force
+    foreach ($b in @($bakFiles)) {
+        Remove-Item -Path $b.FullName -Force -ErrorAction SilentlyContinue
+    }
+    Write-Host "workbench.html dipulihkan dari backup." -ForegroundColor Cyan
+} else {
+    $html = [System.IO.File]::ReadAllText($wbHtmlPath, $utf8NoBom)
+    $cleaned = [regex]::Replace($html, '(?s)\r?\n?<!-- !! VSCODE-CUSTOM-CSS-SESSION-ID .*?<!-- !! VSCODE-CUSTOM-CSS-END !! -->\r?\n?', "`r`n")
+    [System.IO.File]::WriteAllText($wbHtmlPath, $cleaned, $utf8NoBom)
+    Write-Host "Tag custom CSS dihapus dari workbench.html." -ForegroundColor Cyan
+}
+
+foreach ($f in @("chalkflow-bg.js", "originkit-text-fx.js")) {
+    $p = Join-Path $workbenchDir $f
+    if (Test-Path $p) {
+        Remove-Item -Path $p -Force
+    }
+}
+
+$userCss = Join-Path $env:APPDATA "Code\User\mac-window-controls.css"
+if (Test-Path $userCss) {
+    Remove-Item -Path $userCss -Force
+}
+
+if ($RemoveTheme) {
+    $vscextRoot = Join-Path $env:USERPROFILE ".vscode\extensions"
+    $themeDir = Join-Path $vscextRoot "local.theme-matcha-acid-1.0.0"
+    if (Test-Path $themeDir) {
+        Remove-Item -Path $themeDir -Recurse -Force
+    }
+    $extJsonPath = Join-Path $vscextRoot "extensions.json"
+    if (Test-Path $extJsonPath) {
+        $extRaw = [System.IO.File]::ReadAllText($extJsonPath, $utf8NoBom)
+        if ($extRaw -and $extRaw.Trim().Length -gt 0) {
+            $parsedExt = $extRaw | ConvertFrom-Json
+            $extList = New-Object System.Collections.ArrayList
+            foreach ($item in @($parsedExt)) {
+                if ($null -eq $item) { continue }
+                if ($item.identifier -and $item.identifier.id -eq "local.theme-matcha-acid") { continue }
+                [void]$extList.Add($item)
+            }
+            $extOutJson = ConvertTo-Json -InputObject $extList.ToArray() -Depth 20 -Compress
+            [System.IO.File]::WriteAllText($extJsonPath, $extOutJson, $utf8NoBom)
+        }
+    }
+    Write-Host "Theme Matcha Acid dihapus dari .vscode/extensions." -ForegroundColor Cyan
+}
+
+Write-Host "Uninstall selesai. Silakan restart VS Code." -ForegroundColor Green

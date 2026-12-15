@@ -1,0 +1,38 @@
+{
+  "name": "theme-matcha-acid",
+  "displayName": "Matcha Acid",
+  "description": "Warm obsidian dark theme with a single acid-matcha accent and high-contrast editorial syntax, built for Antigravity IDE.",
+  "version": "1.0.0",
+  "publisher": "local",
+  "license": "MIT",
+  "icon": "icon.svg",
+  "engines": {
+    "vscode": "*"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "id": "Matcha Acid",
+        "label": "Matcha Acid",
+        "uiTheme": "vs-dark",
+        "path": "./themes/matcha-acid-color-theme.json"
+      },
+      {
+        "id": "Matcha Acid Midnight",
+        "label": "Matcha Acid Midnight",
+        "uiTheme": "vs-dark",
+        "path": "./themes/matcha-acid-midnight-color-theme.json"
+      }
+    ],
+    "iconThemes": [
+      {
+        "id": "matcha-acid-icons",
+        "label": "Matcha Acid Icons",
+        "path": "./icons/matcha-acid-icon-theme.json"
+      }
+    ]
+  }
+}

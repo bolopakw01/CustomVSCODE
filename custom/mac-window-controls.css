@@ -1,0 +1,600 @@
+/* ==========================================================================
+   1. macOS-style static traffic-light window controls (Min / Max / Close)
+   ========================================================================== */
+.monaco-workbench .part.titlebar .window-controls-container {
+  width: auto !important;
+  padding: 0 14px !important;
+  gap: 9px !important;
+  align-items: center !important;
+}
+
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon {
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 14px !important;
+  border-radius: 9999px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  cursor: pointer !important;
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22) !important;
+  transition: background-color 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon::before {
+  opacity: 0 !important;
+  font-size: 9px !important;
+  line-height: 14px !important;
+  height: 14px !important;
+  transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.monaco-workbench .part.titlebar .window-controls-container:hover > .window-icon::before {
+  opacity: 0.88 !important;
+}
+
+/* Minimize: Yellow */
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-minimize {
+  background-color: #FEBC2E !important;
+  color: #5C3D00 !important;
+}
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-minimize:hover {
+  background-color: #FFD15C !important;
+}
+
+/* Maximize / Restore: Green */
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-max-restore {
+  background-color: #28C840 !important;
+  color: #004D0E !important;
+}
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-max-restore:hover {
+  background-color: #42DF5A !important;
+}
+
+/* Close: Red */
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-close {
+  background-color: #FF5F57 !important;
+  color: #4D0000 !important;
+}
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-close:hover {
+  background-color: #FF7B73 !important;
+  color: #4D0000 !important;
+}
+
+/* Inactive / unfocused window state */
+.monaco-workbench .part.titlebar.inactive .window-controls-container > .window-icon {
+  background-color: #363B46 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06) !important;
+}
+.monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon.window-minimize {
+  background-color: #FEBC2E !important;
+}
+.monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon.window-max-restore {
+  background-color: #28C840 !important;
+}
+.monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon.window-close {
+  background-color: #FF5F57 !important;
+}
+
+/* ==========================================================================
+   2. Animated 3 small dots (ellipsis / toolbar-more / menubar-more)
+      Silky linear color wave flowing Right -> Middle -> Left
+   ========================================================================== */
+@keyframes matcha-3dots-wave {
+  0%, 100% {
+    background-color: #B8F25A;
+    box-shadow: -5.5px 0 0 0 #38BDF8, 5.5px 0 0 0 #FF5F57;
+  }
+  20% {
+    background-color: #FF5F57;
+    box-shadow: -5.5px 0 0 0 #B8F25A, 5.5px 0 0 0 #FEBC2E;
+  }
+  40% {
+    background-color: #FEBC2E;
+    box-shadow: -5.5px 0 0 0 #FF5F57, 5.5px 0 0 0 #28C840;
+  }
+  60% {
+    background-color: #28C840;
+    box-shadow: -5.5px 0 0 0 #FEBC2E, 5.5px 0 0 0 #C9A7FF;
+  }
+  80% {
+    background-color: #C9A7FF;
+    box-shadow: -5.5px 0 0 0 #28C840, 5.5px 0 0 0 #38BDF8;
+  }
+}
+
+.monaco-workbench .codicon-toolbar-more,
+.monaco-workbench .codicon-menubar-more,
+.monaco-workbench .codicon-ellipsis,
+.monaco-workbench .codicon-more {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.monaco-workbench .codicon-toolbar-more::before,
+.monaco-workbench .codicon-menubar-more::before,
+.monaco-workbench .codicon-ellipsis::before,
+.monaco-workbench .codicon-more::before {
+  content: "" !important;
+  display: inline-block !important;
+  width: 3.5px !important;
+  height: 3.5px !important;
+  border-radius: 9999px !important;
+  margin: 0 5.5px !important;
+  will-change: background-color, box-shadow !important;
+  animation: matcha-3dots-wave 3.8s linear infinite !important;
+}
+
+/* ==========================================================================
+   3. Smooth spinning Settings gear icon (titlebar .codicon-gear + manage)
+   ========================================================================== */
+@keyframes matcha-gear-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.monaco-workbench .codicon-gear::before,
+.monaco-workbench .codicon-settings-gear::before,
+.monaco-workbench .codicon-settings-view-bar-icon::before {
+  display: inline-block !important;
+  transform-origin: 50% 50% !important;
+  backface-visibility: hidden !important;
+  will-change: transform !important;
+  animation: matcha-gear-spin 9s linear infinite !important;
+  transition: color 0.3s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.monaco-workbench .action-item:hover .codicon-gear::before,
+.monaco-workbench .action-item:hover .codicon-settings-gear::before,
+.monaco-workbench .action-item:hover .codicon-settings-view-bar-icon::before,
+.monaco-workbench .codicon-gear:hover::before,
+.monaco-workbench .codicon-settings-gear:hover::before,
+.monaco-workbench .codicon-settings-view-bar-icon:hover::before {
+  animation-duration: 2.2s !important;
+  color: #B8F25A !important;
+}
+
+/* ==========================================================================
+   4. Ultra-translucent Matcha Acid pill scrollbars
+   ========================================================================== */
+.monaco-scrollable-element > .scrollbar > .slider {
+  border-radius: 9999px !important;
+  transition: background-color 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+::-webkit-scrollbar {
+  width: 8px !important;
+  height: 8px !important;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(184, 242, 90, 0.12) !important;
+  border-radius: 9999px !important;
+  border: 2px solid transparent !important;
+  background-clip: content-box !important;
+  transition: background-color 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(184, 242, 90, 0.26) !important;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: rgba(184, 242, 90, 0.45) !important;
+}
+
+/* ==========================================================================
+   5. Explorer tree indent guides styled as color-coded insulated cables
+   ========================================================================== */
+.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide {
+  border-left: none !important;
+  opacity: 0.78 !important;
+  background-repeat: no-repeat !important;
+  background-position: 0 0 !important;
+  background-size: 3px 100% !important;
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease !important;
+}
+
+.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide:nth-child(6n+1) {
+  background-image:
+    repeating-linear-gradient(135deg, transparent 0 3px, rgba(0, 0, 0, 0.24) 3px 4.5px),
+    linear-gradient(90deg, #5A7A22 0%, #B8F25A 45%, #E3FFA8 60%, #5A7A22 100%) !important;
+}
+.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide:nth-child(6n+2) {
+  background-image:
+    repeating-linear-gradient(135deg, transparent 0 3px, rgba(0, 0, 0, 0.24) 3px 4.5px),
+    linear-gradient(90deg, #165B80 0%, #38BDF8 45%, #A5E4FF 60%, #165B80 100%) !important;
+}
+.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide:nth-child(6n+3) {
+  background-image:
+    repeating-linear-gradient(135deg, transparent 0 3px, rgba(0, 0, 0, 0.24) 3px 4.5px),
+    linear-gradient(90deg, #855208 0%, #F59E0B 45%, #FFE08A 60%, #855208 100%) !important;
+}
+.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide:nth-child(6n+4) {
+  background-image:
+    repeating-linear-gradient(135deg, transparent 0 3px, rgba(0, 0, 0, 0.24) 3px 4.5px),
+    linear-gradient(90deg, #8A2622 0%, #FF5F57 45%, #FFB3AE 60%, #8A2622 100%) !important;
+}
+.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide:nth-child(6n+5) {
+  background-image:
+    repeating-linear-gradient(135deg, transparent 0 3px, rgba(0, 0, 0, 0.24) 3px 4.5px),
+    linear-gradient(90deg, #563B8A 0%, #A78BFA 45%, #DDD1FF 60%, #563B8A 100%) !important;
+}
+.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide:nth-child(6n+6) {
+  background-image:
+    repeating-linear-gradient(135deg, transparent 0 3px, rgba(0, 0, 0, 0.24) 3px 4.5px),
+    linear-gradient(90deg, #166B4C 0%, #34D399 45%, #A7F3D0 60%, #166B4C 100%) !important;
+}
+
+.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide.active {
+  opacity: 1 !important;
+  background-size: 3.5px 100% !important;
+  filter: brightness(1.22) !important;
+}
+
+/* ==========================================================================
+   6. Status bar error, warning, info & alert bell icon colors
+   ========================================================================== */
+.monaco-workbench .part.statusbar .codicon-error {
+  color: #FF6B6B !important;
+}
+.monaco-workbench .part.statusbar .codicon-warning {
+  color: #FFB454 !important;
+}
+.monaco-workbench .part.statusbar .codicon-info {
+  color: #8CE0CE !important;
+}
+.monaco-workbench .part.statusbar .codicon-bell,
+.monaco-workbench .part.statusbar .codicon-bell-dot {
+  color: #F6D27A !important;
+}
+
+/* ==========================================================================
+   7. Silky linear Red -> Yellow -> Green color cycle on all + icons (Chat + Workbench)
+   ========================================================================== */
+@keyframes matcha-plus-cycle {
+  0%, 100% {
+    color: #FF5F57;
+  }
+  17% {
+    color: #FF8E42;
+  }
+  33% {
+    color: #FEBC2E;
+  }
+  50% {
+    color: #D4DC45;
+  }
+  67% {
+    color: #B8F25A;
+  }
+  84% {
+    color: #8CE07E;
+  }
+}
+
+.monaco-workbench .codicon-plus,
+.monaco-workbench .codicon-plus::before,
+.monaco-workbench .codicon-add,
+.monaco-workbench .codicon-add::before,
+.monaco-workbench .codicon-terminal-new,
+.monaco-workbench .codicon-terminal-new::before,
+.monaco-workbench .codicon-ports-forward-icon,
+.monaco-workbench .codicon-ports-forward-icon::before,
+.monaco-workbench .codicon-watch-expressions-add,
+.monaco-workbench .codicon-watch-expressions-add::before,
+.monaco-workbench .codicon-watch-expressions-add-function-breakpoint,
+.monaco-workbench .codicon-watch-expressions-add-function-breakpoint::before,
+.monaco-workbench .codicon-keybindings-add,
+.monaco-workbench .codicon-keybindings-add::before,
+.monaco-workbench .codicon-diff-insert,
+.monaco-workbench .codicon-diff-insert::before,
+.monaco-workbench .codicon-diff-review-insert,
+.monaco-workbench .codicon-diff-review-insert::before,
+.monaco-workbench .codicon-search-new-editor,
+.monaco-workbench .codicon-search-new-editor::before,
+.monaco-workbench .monaco-action-bar .action-label.codicon-plus::before,
+.monaco-workbench .monaco-action-bar .action-label.codicon-add::before,
+.monaco-workbench .monaco-action-bar .action-label.codicon-terminal-new::before,
+.monaco-workbench .part.auxiliarybar .codicon-add,
+.monaco-workbench .part.auxiliarybar .codicon-add::before,
+.monaco-workbench .part.auxiliarybar .codicon-plus,
+.monaco-workbench .part.auxiliarybar .codicon-plus::before,
+.monaco-workbench button[aria-label="Add context"],
+.monaco-workbench button[aria-label="Add context"] svg,
+.monaco-workbench button[aria-label="Add context"] .google-symbols,
+.monaco-workbench button[title="Add inline comment"],
+.monaco-workbench button[title="Add inline comment"] svg,
+.monaco-workbench button[title="Add inline comment"] .google-symbols,
+.monaco-workbench a[aria-label*="New Conversation" i],
+.monaco-workbench a[aria-label*="New Conversation" i]::before,
+.monaco-workbench button[aria-label*="New Conversation" i],
+.monaco-workbench button[aria-label*="New Conversation" i] svg,
+.monaco-workbench button[aria-label*="New Conversation" i] .google-symbols,
+.monaco-workbench a[aria-label*="New Chat" i],
+.monaco-workbench a[aria-label*="New Chat" i]::before,
+.monaco-workbench button[aria-label*="New Chat" i],
+.monaco-workbench button[aria-label*="New Chat" i] svg,
+.monaco-workbench button[aria-label*="New Chat" i] .google-symbols {
+  will-change: color !important;
+  animation: matcha-plus-cycle 4.5s linear infinite !important;
+}
+
+/* ==========================================================================
+   8. Matcha Top Title & Active Tab Colors + Originkit Per-Letter FX Helpers
+   ========================================================================== */
+.monaco-workbench .part.titlebar .window-title,
+.monaco-workbench .part.titlebar .window-title .search-label,
+.monaco-workbench .part.titlebar .window-title .command-center .action-label,
+.monaco-workbench .part.editor .tabs-container > .tab.active .label-name {
+  color: #B8F25A !important;
+  font-weight: 600 !important;
+}
+
+.monaco-workbench .part.titlebar.inactive .window-title,
+.monaco-workbench .part.titlebar.inactive .window-title .search-label,
+.monaco-workbench .part.titlebar.inactive .window-title .command-center .action-label {
+  color: #8DBA46 !important;
+}
+
+.matcha-flk-ch {
+  display: inline !important;
+  transition: opacity 0.06s linear !important;
+}
+
+.matcha-scr-ch {
+  display: inline !important;
+}
+
+.matcha-scr-gl {
+  color: #8CE0CE !important;
+}
+
+.matcha-scr-flk {
+  color: #3A4236 !important;
+}
+
+/* ==========================================================================
+   9. Floating Card Tabs, Frosted Hover Cards & Tactile Sidebar Tiles
+   ========================================================================== */
+@keyframes matcha-tab-card-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes matcha-card-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes matcha-pane-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --- 9a. Modern Floating Card Editor Tabs --- */
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container {
+  gap: 5px !important;
+  padding: 4px 8px !important;
+  align-items: center !important;
+}
+
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab {
+  position: relative !important;
+  height: 28px !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(255, 255, 255, 0.04) !important;
+  background: rgba(255, 255, 255, 0.025) !important;
+  padding: 0 8px 0 11px !important;
+  overflow: visible !important;
+  animation: matcha-tab-card-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  transition:
+    background-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.22s ease !important;
+}
+
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-border-top-container,
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-border-bottom-container {
+  display: none !important;
+}
+
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab:hover {
+  background: #1C212B !important;
+  border-color: rgba(255, 255, 255, 0.11) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  color: #F5F4F0 !important;
+}
+
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.active {
+  background: linear-gradient(180deg, #1E242E 0%, #161A22 100%) !important;
+  border-color: rgba(184, 242, 90, 0.34) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  transform: translateY(0) !important;
+}
+
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.active::after {
+  content: "" !important;
+  position: absolute !important;
+  left: 50% !important;
+  bottom: -1px !important;
+  transform: translateX(-50%) !important;
+  width: 24px !important;
+  height: 2px !important;
+  border-radius: 9999px !important;
+  background: #B8F25A !important;
+}
+
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab .tab-actions .action-label.codicon-close {
+  border-radius: 6px !important;
+  transition: background-color 0.18s ease, color 0.18s ease !important;
+}
+
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab .tab-actions .action-label.codicon-close:hover {
+  background-color: rgba(255, 95, 87, 0.18) !important;
+  color: #FF6B6B !important;
+}
+
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.active.dirty > .tab-actions .action-label:not(:hover),
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.active.dirty > .tab-actions .action-label:not(:hover)::before,
+.monaco-workbench .part.sidebar .open-editors .monaco-list-row.selected.dirty .action-label:not(:hover)::before,
+.monaco-workbench .part.sidebar .open-editors .monaco-list-row.focused.dirty .action-label:not(:hover)::before {
+  opacity: 1 !important;
+  animation: matcha-plus-cycle 4.5s linear infinite !important;
+}
+
+/* --- 9b. Frosted Floating Hover Cards, Tooltips, Popovers & Context Menus --- */
+.monaco-workbench .workbench-hover,
+.monaco-workbench .monaco-hover,
+.monaco-workbench .context-view .monaco-menu-container,
+.monaco-workbench .quick-input-widget,
+.monaco-workbench .suggest-widget {
+  background: rgba(20, 23, 30, 0.94) !important;
+  backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+  animation: matcha-card-pop 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.monaco-workbench .context-view .monaco-menu .monaco-action-bar.vertical .action-item {
+  border-radius: 6px !important;
+  margin: 1px 4px !important;
+  transition: background-color 0.16s ease !important;
+}
+
+.monaco-workbench .context-view .monaco-menu .monaco-action-bar.vertical .action-item:hover,
+.monaco-workbench .context-view .monaco-menu .monaco-action-bar.vertical .action-item.focused {
+  background-color: rgba(184, 242, 90, 0.13) !important;
+}
+
+/* --- 9c. Tactile Card-Tile Hover for Left Sidebar, Explorer Rows & Panel Tabs --- */
+.monaco-workbench .part.activitybar > .content .monaco-action-bar .action-item {
+  margin: 2px 0 !important;
+}
+
+.monaco-workbench .part.activitybar > .content .monaco-action-bar .action-label {
+  border-radius: 10px !important;
+  transition:
+    background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.2s ease !important;
+}
+
+.monaco-workbench .part.activitybar > .content .monaco-action-bar .action-item:hover .action-label {
+  background: rgba(184, 242, 90, 0.11) !important;
+  box-shadow: inset 0 0 0 1px rgba(184, 242, 90, 0.28), 0 4px 12px rgba(0, 0, 0, 0.36) !important;
+  color: #B8F25A !important;
+}
+
+.monaco-workbench .part.activitybar > .content .monaco-action-bar .action-item.checked .action-label,
+.monaco-workbench .part.activitybar > .content .monaco-action-bar .action-item.active .action-label {
+  background: linear-gradient(145deg, #1E271A 0%, #151B14 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(184, 242, 90, 0.40), 0 4px 12px rgba(0, 0, 0, 0.42) !important;
+  border-radius: 10px !important;
+}
+
+.monaco-workbench .part.activitybar > .content .monaco-action-bar .action-item .active-item-indicator::before {
+  border-radius: 10px !important;
+  background-color: transparent !important;
+}
+
+/* Explorer & Sidebar floating row cards (calm, zero text shift) */
+.monaco-workbench .part.sidebar .monaco-list-row {
+  border-radius: 7px !important;
+  transition:
+    background-color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.monaco-workbench .part.sidebar .monaco-list-row:hover {
+  background-color: rgba(255, 255, 255, 0.055) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07) !important;
+}
+
+.monaco-workbench .part.sidebar .monaco-list-row.selected,
+.monaco-workbench .part.sidebar .monaco-list-row.focused {
+  background-color: rgba(184, 242, 90, 0.11) !important;
+  box-shadow: inset 0 0 0 1px rgba(184, 242, 90, 0.26) !important;
+}
+
+.monaco-workbench .part.sidebar .composite.viewlet,
+.monaco-workbench .part.sidebar .pane.expanded .pane-body {
+  animation: matcha-pane-fade 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.monaco-workbench .part.sidebar .pane-header {
+  transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.monaco-workbench .part.sidebar .pane-header:hover {
+  background-color: #1F242E !important;
+}
+
+/* Bottom panel tabs as rounded pill cards */
+.monaco-workbench .part.panel > .composite.title .composite-bar .action-item .action-label {
+  border-radius: 7px !important;
+  transition: background-color 0.18s ease, color 0.18s ease !important;
+}
+
+.monaco-workbench .part.panel > .composite.title .composite-bar .action-item:hover .action-label {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+/* ==========================================================================
+   10. Chalkflow Geometry Empty Editor Background Layering
+   ========================================================================== */
+.monaco-workbench .part.editor .editor-group-container.empty {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.monaco-workbench .part.editor .editor-group-container.empty > .matcha-chalkflow-canvas {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  display: block !important;
+}
+
+.monaco-workbench .part.editor .editor-group-container.empty > .editor-group-watermark {
+  position: relative !important;
+  z-index: 1 !important;
+}
+
+.monaco-workbench .part.editor .editor-group-container:not(.empty) > .matcha-chalkflow-canvas {
+  display: none !important;
+}

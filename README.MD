@@ -1,77 +1,77 @@
-# CustomVSCODE
+# CustomVSCODE — Matcha Acid Edition
 
-Selamat datang di **CustomVSCODE**! Proyek ini bertujuan untuk memberikan pengalaman Visual Studio Code yang lebih personal, estetis, dan fungsional melalui kustomisasi tampilan dan fitur.
+Kustomisasi lengkap Visual Studio Code dengan desain **Matcha Acid**: tema gelap obsidian hangat dengan aksen *acid-matcha* (`#B8F25A`), ikon kustom, tombol kontrol jendela bergaya macOS, animasi UI, efek teks Originkit, dan latar belakang kanvas Chalkflow Geometry.
 
 ## ✨ Fitur Utama
 
-- **Kustomisasi Tampilan**: Menggunakan file CSS untuk mengubah warna, font, dan elemen UI lainnya agar lebih menarik.
-- **Fitur Interaktif**: Menambahkan skrip JavaScript untuk meningkatkan produktivitas dan memberikan pengalaman pengguna yang lebih baik.
-- **Ilustrasi Visual**: Menyediakan elemen grafis untuk mempercantik antarmuka editor.
-- **Pengaturan yang Mudah**: File `settings.json` yang telah dikonfigurasi untuk mempermudah aktivasi kustomisasi.
+- **Matcha Acid Theme & Icons** ([`theme-matcha-acid/`](theme-matcha-acid)): Color theme (`Matcha Acid` & `Matcha Acid Midnight`) serta icon theme (`matcha-acid-icons`).
+- **Custom CSS UI** ([`custom/mac-window-controls.css`](custom/mac-window-controls.css)):
+  - Tombol jendela traffic-light ala macOS (minimize/maximize/close).
+  - Tab editor bergaya floating card dengan indikator aktif Matcha Acid.
+  - Popover, menu konteks, hover card, dan quick input dengan efek *frosted glass*.
+  - Explorer indent guides bergaya kabel terisolasi warna-warni.
+  - Animasi ikon `+`, ikon gear settings berputar halus, dan 3-dots wave.
+  - Scrollbar pill ultra-transparan.
+- **Custom JS Effects**:
+  - [`custom/chalkflow-bg.js`](custom/chalkflow-bg.js): Kanvas geometri interaktif di area editor kosong.
+  - [`custom/originkit-text-fx.js`](custom/originkit-text-fx.js): Efek flicker per-huruf pada titlebar dan scramble text saat membuka tab file.
+- **Installer Otomatis 1-Klik** ([`install.bat`](install.bat) / [`install.ps1`](install.ps1)): Langsung memasang tema, menyalin CSS/JS, mem-patch `workbench.html`, dan menggabungkan `settings.json` tanpa menimpa pengaturan lain milik Anda.
 
 ## 📂 Struktur Proyek
 
-- `BKW.css`: File CSS yang berisi aturan gaya untuk mengubah tampilan Visual Studio Code.
-- `BKW.js`: File JavaScript untuk menambahkan fitur interaktif.
-- `illustration.svg`: File ilustrasi yang dapat digunakan untuk elemen visual tambahan.
-- `settings.json`: File pengaturan Visual Studio Code yang telah dikustomisasi.
+```text
+CustomVSCODE/
+├── custom/
+│   ├── chalkflow-bg.js
+│   ├── mac-window-controls.css
+│   └── originkit-text-fx.js
+├── theme-matcha-acid/        # Color theme + Icon theme extension
+├── settings.json             # Preset pengaturan Matcha Acid (UI, font, Error Lens, Better Comments)
+├── install.ps1               # Installer otomatis (PowerShell 5.1 & 7)
+├── install.bat               # Launcher double-click untuk Windows
+├── uninstall.ps1             # Pemulih workbench.html & CSS/JS
+└── README.MD
+```
 
-## 🚀 Panduan Penggunaan
+## 🚀 Cara Pasang (Langsung Terkustomisasi)
 
-Ikuti langkah-langkah berikut untuk mengaktifkan kustomisasi ini:
-
-### 1. Persiapan
-
-- Pastikan Anda telah menginstal Visual Studio Code di komputer Anda.
-- Unduh atau klon repositori ini ke direktori lokal Anda:
-  ```bash
-  git clone https://github.com/bolopakw01/CustomVSCODE.git
-  ```
-
-### 2. Aktifkan Kustomisasi
-
-1. Buka file `settings.json` yang ada di folder proyek ini.
-2. Cari bagian berikut:
-   ```json
-   // "vscode_custom_css.imports": [
-   //     "file:///D:/CODE/CustomVSCODE/BKW.css",
-   //     "file:///D:/CODE/CustomVSCODE/BKW.js"
-   // ]
+1. Tutup VS Code, lalu clone repositori ini:
+   ```bash
+   git clone https://github.com/bolopakw01/CustomVSCODE.git
+   cd CustomVSCODE
    ```
-3. Hapus komentar (`//`) di depan baris tersebut sehingga menjadi:
-   ```json
-   "vscode_custom_css.imports": [
-       "file:///D:/CODE/CustomVSCODE/BKW.css",
-       "file:///D:/CODE/CustomVSCODE/BKW.js"
-   ]
+2. **Klik ganda `install.bat`**, atau jalankan lewat PowerShell:
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
    ```
+   Opsi tambahan:
+   - Pasang sekalian ekstensi pendukung (`Error Lens`, `Better Comments`, `Custom CSS and JS Loader`):
+     ```powershell
+     .\install.ps1 -InstallExtensions
+     ```
+   - Pasang tema + CSS/JS tanpa mengubah `settings.json` Anda:
+     ```powershell
+     .\install.ps1 -SkipSettings
+     ```
+3. Buka kembali **Visual Studio Code**.
 
-### 3. Restart Visual Studio Code
+## 🔤 Font & Ekstensi yang Disarankan
 
-- Tutup dan buka kembali Visual Studio Code untuk menerapkan perubahan.
-- Jika Anda menggunakan ekstensi "Custom CSS and JS Loader", pastikan ekstensi tersebut aktif.
+- **Font**: `FiraCode Nerd Font` (fallback ke `JetBrainsMono NF` / `Cascadia Code NF`).
+- **Ekstensi**:
+  - `usernamehw.errorlens`
+  - `aaron-bond.better-comments`
+  - `be5invis.vscode-custom-css` *(opsional; installer sudah mem-patch `workbench.html` secara langsung)*
 
-### 4. Verifikasi
+## 🔄 Setelah VS Code Auto-Update
 
-- Setelah restart, periksa apakah tampilan dan fitur baru telah diterapkan.
-- Jika tidak ada perubahan, pastikan jalur file di `settings.json` sesuai dengan lokasi file di komputer Anda.
+Jika VS Code memperbarui versi ke folder baru, tema di `%USERPROFILE%\.vscode\extensions` tetap aman, sedangkan CSS/JS di `workbench.html` perlu dipasang ulang dengan menjalankan kembali `install.bat` atau `.\install.ps1` (aman dijalankan berulang kali / idempoten).
 
 ## ⚠️ Catatan Penting
 
-- **Error "Installation Corrupt"**: Jika Anda mengalami error ini, nonaktifkan sementara kustomisasi dengan menambahkan kembali komentar (`//`) pada pengaturan di `settings.json`.
-- **Kompatibilitas**: Pastikan Anda menggunakan versi Visual Studio Code yang mendukung ekstensi "Custom CSS and JS Loader".
-- **Backup**: Sebelum mengubah pengaturan, disarankan untuk membuat salinan cadangan file `settings.json` Anda.
-
-## 💡 Tips Kustomisasi
-
-- Anda dapat mengedit file `BKW.css` untuk menyesuaikan warna, font, dan elemen UI lainnya sesuai preferensi Anda.
-- Gunakan file `BKW.js` untuk menambahkan skrip JavaScript yang dapat meningkatkan produktivitas, seperti pintasan keyboard atau fitur otomatisasi.
-- Tambahkan ilustrasi atau elemen visual lainnya ke dalam proyek untuk menciptakan pengalaman coding yang lebih menyenangkan.
-
-## 📜 Lisensi
-
-Proyek ini dilisensikan di bawah lisensi MIT. Anda bebas untuk menggunakan, memodifikasi, dan mendistribusikan proyek ini dengan tetap mematuhi ketentuan lisensi.
+- **Banner `"Your Code installation appears to be corrupt"`**: Ini normal saat `workbench.html` dimodifikasi. Klik ikon gear pada notifikasi tersebut → pilih **Don't Show Again**.
+- **Uninstall**: Jalankan `.\uninstall.ps1` untuk mengembalikan `workbench.html` asli, atau `.\uninstall.ps1 -RemoveTheme` untuk sekaligus menghapus tema Matcha Acid.
 
 ---
 
-💻 **Dibuat dengan cinta oleh [bolopakw01](https://github.com/bolopakw01)**. Jangan ragu untuk memberikan saran atau melaporkan masalah melalui halaman [Issues](https://github.com/bolopakw01/CustomVSCODE/issues).
+📜 Lisensi **MIT** — Dibuat oleh [bolopakw01](https://github.com/bolopakw01).
