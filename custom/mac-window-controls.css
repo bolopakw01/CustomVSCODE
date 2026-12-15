@@ -504,30 +504,78 @@
   margin: 2px 0 !important;
 }
 
-.monaco-workbench .part.activitybar > .content .monaco-action-bar .action-label {
+.monaco-workbench .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-label:not(.uri-icon) {
   border-radius: 10px !important;
+  background: transparent !important;
+  box-shadow: none !important;
   transition:
     background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
     color 0.2s ease !important;
 }
 
-.monaco-workbench .part.activitybar > .content .monaco-action-bar .action-item:hover .action-label {
+.monaco-workbench .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item .active-item-indicator {
+  border-radius: 10px !important;
+  transition:
+    background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.monaco-workbench:not(.modern-ui) .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.checked .active-item-indicator,
+.monaco-workbench:not(.modern-ui) .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.active .active-item-indicator,
+.monaco-workbench:not(.modern-ui) .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item:hover .active-item-indicator {
+  inset: 4px !important;
+  width: auto !important;
+  height: auto !important;
+  z-index: 0 !important;
+}
+
+.monaco-workbench .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item .active-item-indicator::before {
+  border-left: none !important;
+  border-radius: 10px !important;
+  background-color: transparent !important;
+}
+
+/* Hover tile on items with .active-item-indicator and bottom global icons without one */
+.monaco-workbench .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item:not(.checked):hover .active-item-indicator,
+.monaco-workbench .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item:not(:has(.active-item-indicator)):hover .action-label:not(.uri-icon) {
   background: rgba(184, 242, 90, 0.11) !important;
   box-shadow: inset 0 0 0 1px rgba(184, 242, 90, 0.28), 0 4px 12px rgba(0, 0, 0, 0.36) !important;
+  border-radius: 10px !important;
+  z-index: 0 !important;
+}
+
+/* Active / Checked card-tile behind icon (works for both Modern UI and classic) */
+.monaco-workbench .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.checked .active-item-indicator,
+.monaco-workbench .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.active .active-item-indicator {
+  background: linear-gradient(145deg, #1E271A 0%, #151B14 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(184, 242, 90, 0.48), 0 4px 12px rgba(0, 0, 0, 0.42) !important;
+  border-radius: 10px !important;
+  z-index: 0 !important;
+}
+
+/* Active / Hover codicon foreground (beats VS Code 1.151 .modern-ui specificity) */
+.monaco-workbench.modern-ui .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.checked .action-label.codicon,
+.monaco-workbench.modern-ui .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.active .action-label.codicon,
+.monaco-workbench.modern-ui .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item:hover .action-label.codicon,
+.monaco-workbench .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.checked .action-label:not(.uri-icon),
+.monaco-workbench .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.active .action-label:not(.uri-icon),
+.monaco-workbench .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item:hover .action-label:not(.uri-icon),
+.monaco-workbench .part.sidebar > .header-or-footer .monaco-action-bar .action-item.checked .action-label.codicon {
   color: #B8F25A !important;
 }
 
-.monaco-workbench .part.activitybar > .content .monaco-action-bar .action-item.checked .action-label,
-.monaco-workbench .part.activitybar > .content .monaco-action-bar .action-item.active .action-label {
-  background: linear-gradient(145deg, #1E271A 0%, #151B14 100%) !important;
-  box-shadow: inset 0 0 0 1px rgba(184, 242, 90, 0.40), 0 4px 12px rgba(0, 0, 0, 0.42) !important;
-  border-radius: 10px !important;
-}
-
-.monaco-workbench .part.activitybar > .content .monaco-action-bar .action-item .active-item-indicator::before {
-  border-radius: 10px !important;
-  background-color: transparent !important;
+/* Active / Hover extension .uri-icon (mask-image uses background-color as icon color) */
+.monaco-workbench.modern-ui .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.checked .action-label.uri-icon,
+.monaco-workbench.modern-ui .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.active .action-label.uri-icon,
+.monaco-workbench.modern-ui .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item:hover .action-label.uri-icon,
+.monaco-workbench .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.checked .action-label.uri-icon,
+.monaco-workbench .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item.active .action-label.uri-icon,
+.monaco-workbench .part.activitybar > .content :not(.monaco-menu) > .monaco-action-bar .action-item:hover .action-label.uri-icon {
+  background-image: none !important;
+  background-color: #B8F25A !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
 }
 
 /* Explorer & Sidebar floating row cards (calm, zero text shift) */
