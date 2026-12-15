@@ -474,29 +474,68 @@
   animation: matcha-plus-cycle 4.5s linear infinite !important;
 }
 
-/* --- 9b. Frosted Floating Hover Cards, Tooltips, Popovers & Context Menus --- */
+/* --- 9b. Frosted Floating Hover Cards, Tooltips, Popovers, Menubar & Context Menus --- */
 .monaco-workbench .workbench-hover,
 .monaco-workbench .monaco-hover,
 .monaco-workbench .context-view .monaco-menu-container,
+.monaco-workbench .menubar .menubar-menu-items-holder.monaco-menu-container,
+.monaco-workbench .monaco-submenu.monaco-menu-container,
 .monaco-workbench .quick-input-widget,
 .monaco-workbench .suggest-widget {
   background: rgba(20, 23, 30, 0.94) !important;
   backdrop-filter: blur(12px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border: 1px solid rgba(184, 242, 90, 0.14) !important;
   border-radius: 10px !important;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
   animation: matcha-card-pop 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
-.monaco-workbench .context-view .monaco-menu .monaco-action-bar.vertical .action-item {
+.monaco-workbench .menubar > .menubar-menu-button .menubar-menu-title {
   border-radius: 6px !important;
-  margin: 1px 4px !important;
-  transition: background-color 0.16s ease !important;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease !important;
 }
 
-.monaco-workbench .context-view .monaco-menu .monaco-action-bar.vertical .action-item:hover,
-.monaco-workbench .context-view .monaco-menu .monaco-action-bar.vertical .action-item.focused {
-  background-color: rgba(184, 242, 90, 0.13) !important;
+.monaco-workbench .menubar > .menubar-menu-button:hover .menubar-menu-title,
+.monaco-workbench .menubar > .menubar-menu-button.open .menubar-menu-title,
+.monaco-workbench .menubar > .menubar-menu-button:focus .menubar-menu-title {
+  background-color: rgba(184, 242, 90, 0.14) !important;
+  color: #B8F25A !important;
+  box-shadow: inset 0 0 0 1px rgba(184, 242, 90, 0.32) !important;
+  outline: none !important;
+}
+
+.monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-item {
+  border-radius: 6px !important;
+  margin: 1px 4px !important;
+}
+
+.monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-menu-item {
+  border-radius: 6px !important;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease !important;
+}
+
+.monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-item:not(.disabled):hover > .action-menu-item,
+.monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-item:not(.disabled).focused > .action-menu-item,
+.monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-item:not(.disabled) > .action-menu-item:hover,
+.monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-item:not(.disabled) > .action-menu-item:focus {
+  background-color: rgba(184, 242, 90, 0.16) !important;
+  color: #B8F25A !important;
+  box-shadow: inset 0 0 0 1px rgba(184, 242, 90, 0.34) !important;
+  outline: none !important;
+}
+
+.monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-item:not(.disabled):hover > .action-menu-item .action-label,
+.monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-item:not(.disabled).focused > .action-menu-item .action-label,
+.monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-item:not(.disabled):hover > .action-menu-item .submenu-indicator,
+.monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-item:not(.disabled).focused > .action-menu-item .submenu-indicator,
+.monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-item:not(.disabled):hover > .action-menu-item .menu-item-check,
+.monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-item:not(.disabled).focused > .action-menu-item .menu-item-check {
+  color: #B8F25A !important;
+}
+
+.monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-item:not(.disabled):hover > .action-menu-item .keybinding,
+.monaco-workbench .monaco-menu .monaco-action-bar.vertical .action-item:not(.disabled).focused > .action-menu-item .keybinding {
+  color: rgba(184, 242, 90, 0.78) !important;
 }
 
 /* --- 9c. Tactile Card-Tile Hover for Left Sidebar, Explorer Rows & Panel Tabs --- */
@@ -587,8 +626,8 @@
 }
 
 .monaco-workbench .part.sidebar .monaco-list-row:hover {
-  background-color: rgba(255, 255, 255, 0.055) !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07) !important;
+  background-color: rgba(184, 242, 90, 0.08) !important;
+  box-shadow: inset 0 0 0 1px rgba(184, 242, 90, 0.18) !important;
 }
 
 .monaco-workbench .part.sidebar .monaco-list-row.selected,
