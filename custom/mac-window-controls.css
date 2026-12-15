@@ -336,15 +336,34 @@
 .monaco-workbench .part.titlebar .window-title,
 .monaco-workbench .part.titlebar .window-title .search-label,
 .monaco-workbench .part.titlebar .window-title .command-center .action-label,
+.monaco-workbench .part.titlebar .agent-status-label,
+.monaco-workbench .part.titlebar .agent-status-label .folder-location-name,
+.monaco-workbench .part.titlebar .agent-status-title,
+.monaco-workbench .part.titlebar .agent-status-pill:hover .agent-status-label,
+.monaco-workbench .part.titlebar .agent-status-input-area:hover .agent-status-label,
 .monaco-workbench .part.editor .tabs-container > .tab.active .label-name {
   color: #B8F25A !important;
   font-weight: 600 !important;
+  opacity: 1 !important;
+}
+
+.monaco-workbench .part.titlebar .agent-status-label .folder-location-separator,
+.monaco-workbench .part.titlebar .agent-status-label .folder-location-group,
+.monaco-workbench .part.titlebar .agent-status-label .folder-location-label,
+.monaco-workbench .part.titlebar .agent-status-label .folder-location-icon {
+  color: #8DBA46 !important;
+  font-weight: 500 !important;
+  opacity: 0.9 !important;
 }
 
 .monaco-workbench .part.titlebar.inactive .window-title,
 .monaco-workbench .part.titlebar.inactive .window-title .search-label,
-.monaco-workbench .part.titlebar.inactive .window-title .command-center .action-label {
+.monaco-workbench .part.titlebar.inactive .window-title .command-center .action-label,
+.monaco-workbench .part.titlebar.inactive .agent-status-label,
+.monaco-workbench .part.titlebar.inactive .agent-status-label .folder-location-name,
+.monaco-workbench .part.titlebar.inactive .agent-status-title {
   color: #8DBA46 !important;
+  opacity: 0.85 !important;
 }
 
 .matcha-flk-ch {

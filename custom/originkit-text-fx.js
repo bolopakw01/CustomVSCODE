@@ -38,13 +38,29 @@
     }
   }
 
+  function isVisible(el) {
+    return !!(el && el.isConnected && el.getClientRects && el.getClientRects().length > 0);
+  }
+
   function findTitleTarget() {
+    const folderName = document.querySelector(".monaco-workbench .part.titlebar .agent-status-label .folder-location-name");
+    if (isVisible(folderName) && folderName.textContent && folderName.textContent.trim().length > 0) {
+      return folderName;
+    }
+    const agentLbl = document.querySelector(".monaco-workbench .part.titlebar .agent-status-label");
+    if (isVisible(agentLbl) && !agentLbl.querySelector(".folder-location-group, .folder-location-icon") && agentLbl.textContent && agentLbl.textContent.trim().length > 0) {
+      return agentLbl;
+    }
+    const agentTitle = document.querySelector(".monaco-workbench .part.titlebar .agent-status-title");
+    if (isVisible(agentTitle) && agentTitle.textContent && agentTitle.textContent.trim().length > 0) {
+      return agentTitle;
+    }
     const searchLbl = document.querySelector(".monaco-workbench .part.titlebar .window-title .search-label");
-    if (searchLbl && searchLbl.textContent && searchLbl.textContent.trim().length > 0) {
+    if (isVisible(searchLbl) && searchLbl.textContent && searchLbl.textContent.trim().length > 0) {
       return searchLbl;
     }
     const winTitle = document.querySelector(".monaco-workbench .part.titlebar .window-title");
-    if (winTitle && !winTitle.querySelector(".command-center") && winTitle.textContent && winTitle.textContent.trim().length > 0) {
+    if (isVisible(winTitle) && !winTitle.querySelector(".command-center") && winTitle.textContent && winTitle.textContent.trim().length > 0) {
       return winTitle;
     }
     return null;
