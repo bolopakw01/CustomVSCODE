@@ -60,7 +60,15 @@ function Strip-JsonComments {
     return $joined
 }
 
-Write-Host "=== Matcha Acid CustomVSCODE Installer ===" -ForegroundColor Green
+function Strip-WorkbenchInjections {
+    param([string]$HtmlText)
+    $out = [regex]::Replace($HtmlText, '(?s)\r?\n?<!-- MATCHA-ACID-START -->.*?<!-- MATCHA-ACID-END -->\r?\n?', "`r`n")
+    $out = [regex]::Replace($out, '(?s)\r?\n?<!-- !! VSCODE-CUSTOM-CSS-SESSION-ID .*?<!-- !! VSCODE-CUSTOM-CSS-END !! -->\r?\n?', "`r`n")
+    $out = [regex]::Replace($out, '(?s)\r?\n?<!-- !! VSCODE-CUSTOM-CSS-START !! -->.*?<!-- !! VSCODE-CUSTOM-CSS-END !! -->\r?\n?', "`r`n")
+    return $out
+}
+
+Write-Host "=== Matcha Acid CustomVSCODE Installer (Standalone) ===" -ForegroundColor Green
 
 $repoRoot = $PSScriptRoot
 $srcThemeDir = Join-Path $repoRoot "theme-matcha-acid"
@@ -132,58 +140,55 @@ $extOutJson = ConvertTo-Json -InputObject $extList.ToArray() -Depth 20 -Compress
 [System.IO.File]::WriteAllText($extJsonPath, $extOutJson, $utf8NoBom)
 Write-Host "[1/3] Theme & Icon Theme terpasang ke $dstThemeDir" -ForegroundColor Cyan
 
-# 2. Copy CSS/JS & patch workbench.html (idempotent)
-$vscUserDir = Join-Path $env:APPDATA "Code\User"
-if (-not (Test-Path $vscUserDir)) {
-    New-Item -ItemType Directory -Path $vscUserDir -Force | Out-Null
-}
-
-$srcCssPath = Join-Path $srcCustomDir "mac-window-controls.css"
-$dstCssPath = Join-Path $vscUserDir "mac-window-controls.css"
-Copy-Item -Path $srcCssPath -Destination $dstCssPath -Force
-
+# 2. Copy CSS/JS & patch workbench.html standalone (tanpa ekstensi Custom CSS/JS)
 $workbenchDir = Find-WorkbenchDir -OverrideDir $VSCodeInstallDir
+Copy-Item -Path (Join-Path $srcCustomDir "mac-window-controls.css") -Destination (Join-Path $workbenchDir "mac-window-controls.css") -Force
 Copy-Item -Path (Join-Path $srcCustomDir "chalkflow-bg.js") -Destination (Join-Path $workbenchDir "chalkflow-bg.js") -Force
 Copy-Item -Path (Join-Path $srcCustomDir "originkit-text-fx.js") -Destination (Join-Path $workbenchDir "originkit-text-fx.js") -Force
 
+# Bersihkan sisa CSS lama di Code\User bila ada
+$legacyUserCss = Join-Path $env:APPDATA "Code\User\mac-window-controls.css"
+if (Test-Path $legacyUserCss) {
+    Remove-Item -Path $legacyUserCss -Force
+}
+
 $wbHtmlPath = Join-Path $workbenchDir "workbench.html"
-$html = [System.IO.File]::ReadAllText($wbHtmlPath, $utf8NoBom)
-if (-not $html.Contains("</head>")) {
+$wbBakPath = Join-Path $workbenchDir "workbench.html.bak-matcha-acid"
+
+if (-not (Test-Path $wbBakPath)) {
+    $oldCustomCssBaks = Get-ChildItem -Path $workbenchDir -Filter "workbench.*.bak-custom-css" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending
+    if ($oldCustomCssBaks) {
+        $firstOldBak = $oldCustomCssBaks | Select-Object -First 1
+        Copy-Item -Path $firstOldBak.FullName -Destination $wbBakPath -Force
+        foreach ($oldBak in @($oldCustomCssBaks)) {
+            Remove-Item -Path $oldBak.FullName -Force -ErrorAction SilentlyContinue
+        }
+    } else {
+        $currentHtml = [System.IO.File]::ReadAllText($wbHtmlPath, $utf8NoBom)
+        $cleanHtml = Strip-WorkbenchInjections -HtmlText $currentHtml
+        [System.IO.File]::WriteAllText($wbBakPath, $cleanHtml, $utf8NoBom)
+    }
+}
+
+$baseHtml = [System.IO.File]::ReadAllText($wbBakPath, $utf8NoBom)
+$baseHtml = Strip-WorkbenchInjections -HtmlText $baseHtml
+if (-not $baseHtml.Contains("</head>")) {
     throw "Tag </head> tidak ditemukan pada $wbHtmlPath"
 }
 
-$sessionMatch = [regex]::Match($html, '<!-- !! VSCODE-CUSTOM-CSS-SESSION-ID ([0-9a-fA-F-]+) !! -->')
-if ($sessionMatch.Success) {
-    $uuid = $sessionMatch.Groups[1].Value
-    $htmlClean = [regex]::Replace($html, '(?s)\r?\n?<!-- !! VSCODE-CUSTOM-CSS-SESSION-ID .*?<!-- !! VSCODE-CUSTOM-CSS-END !! -->\r?\n?', "`r`n")
-    $bakPath = Join-Path $workbenchDir ("workbench." + $uuid + ".bak-custom-css")
-    if (-not (Test-Path $bakPath)) {
-        [System.IO.File]::WriteAllText($bakPath, $htmlClean, $utf8NoBom)
-    }
-    $html = $htmlClean
-} else {
-    $uuid = [guid]::NewGuid().ToString()
-    $bakPath = Join-Path $workbenchDir ("workbench." + $uuid + ".bak-custom-css")
-    Copy-Item -Path $wbHtmlPath -Destination $bakPath -Force
-}
-
-$cssContent = [System.IO.File]::ReadAllText($dstCssPath, $utf8NoBom)
 $nl = "`r`n"
 $injectBlock = (
-    "<!-- !! VSCODE-CUSTOM-CSS-SESSION-ID $uuid !! -->" + $nl +
-    "<!-- !! VSCODE-CUSTOM-CSS-START !! -->" + $nl +
-    "<style>" + $nl +
-    $cssContent + $nl +
-    "</style>" + $nl +
+    "<!-- MATCHA-ACID-START -->" + $nl +
+    '<link rel="stylesheet" href="./mac-window-controls.css">' + $nl +
     '<script src="./chalkflow-bg.js" defer></script>' + $nl +
     '<script src="./originkit-text-fx.js" defer></script>' + $nl +
-    "<!-- !! VSCODE-CUSTOM-CSS-END !! -->" + $nl +
+    "<!-- MATCHA-ACID-END -->" + $nl +
     "</head>"
 )
 
-$patchedHtml = $html.Replace("</head>", $injectBlock)
+$patchedHtml = $baseHtml.Replace("</head>", $injectBlock)
 [System.IO.File]::WriteAllText($wbHtmlPath, $patchedHtml, $utf8NoBom)
-Write-Host "[2/3] CSS & JS terpasang dan workbench.html di-patch ($workbenchDir)" -ForegroundColor Cyan
+Write-Host "[2/3] CSS & JS standalone terpasang di $workbenchDir" -ForegroundColor Cyan
 
 # 3. Merge settings.json
 if (-not $SkipSettings) {
@@ -214,9 +219,10 @@ if (-not $SkipSettings) {
         $userObj | Add-Member -NotePropertyName $prop.Name -NotePropertyValue $prop.Value -Force
     }
 
-    $cssUrlPath = ($dstCssPath -replace '\\', '/') -replace ' ', '%20'
-    $cssImportArr = @("file:///$cssUrlPath")
-    $userObj | Add-Member -NotePropertyName "vscode_custom_css.imports" -NotePropertyValue $cssImportArr -Force
+    # Hapus ketergantungan vscode_custom_css.imports bila masih ada
+    if ($userObj.PSObject.Properties["vscode_custom_css.imports"]) {
+        $userObj.PSObject.Properties.Remove("vscode_custom_css.imports")
+    }
 
     # Hapus workbench.colorCustomizations lama hanya jika nilainya masih konfigurasi BKW lama
     $ccProp = $userObj.PSObject.Properties["workbench.colorCustomizations"]
@@ -242,14 +248,13 @@ if (-not $SkipSettings) {
     Write-Host "[3/3] SkipSettings aktif - settings.json tidak diubah." -ForegroundColor Yellow
 }
 
-# 4. Optional recommended extensions
+# 4. Optional recommended extensions (tanpa Custom CSS/JS Loader)
 if ($InstallExtensions) {
     $codeCli = Get-Command code -ErrorAction SilentlyContinue
     if ($codeCli) {
         $recExts = @(
             "usernamehw.errorlens",
-            "aaron-bond.better-comments",
-            "be5invis.vscode-custom-css"
+            "aaron-bond.better-comments"
         )
         foreach ($extId in $recExts) {
             Write-Host "Memasang ekstensi $extId..." -ForegroundColor DarkCyan

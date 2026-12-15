@@ -1,9 +1,10 @@
 # CustomVSCODE — Matcha Acid Edition
 
-Kustomisasi lengkap Visual Studio Code dengan desain **Matcha Acid**: tema gelap obsidian hangat dengan aksen *acid-matcha* (`#B8F25A`), ikon kustom, tombol kontrol jendela bergaya macOS, animasi UI, efek teks Originkit, dan latar belakang kanvas Chalkflow Geometry.
+Kustomisasi lengkap Visual Studio Code dengan desain **Matcha Acid**: tema gelap obsidian hangat dengan aksen *acid-matcha* (`#B8F25A`), ikon kustom, tombol kontrol jendela bergaya macOS, animasi UI, efek teks Originkit, dan latar belakang kanvas Chalkflow Geometry — **100% standalone tanpa perlu ekstensi Custom CSS and JS Loader (`be5invis.vscode-custom-css`)**.
 
 ## ✨ Fitur Utama
 
+- **Standalone (Tanpa Ekstensi Loader)**: `workbench.html` memuat file CSS dan JS lokal secara langsung dari folder `workbench/`.
 - **Matcha Acid Theme & Icons** ([`theme-matcha-acid/`](theme-matcha-acid)): Color theme (`Matcha Acid` & `Matcha Acid Midnight`) serta icon theme (`matcha-acid-icons`).
 - **Custom CSS UI** ([`custom/mac-window-controls.css`](custom/mac-window-controls.css)):
   - Tombol jendela traffic-light ala macOS (minimize/maximize/close).
@@ -27,7 +28,7 @@ CustomVSCODE/
 │   └── originkit-text-fx.js
 ├── theme-matcha-acid/        # Color theme + Icon theme extension
 ├── settings.json             # Preset pengaturan Matcha Acid (UI, font, Error Lens, Better Comments)
-├── install.ps1               # Installer otomatis (PowerShell 5.1 & 7)
+├── install.ps1               # Installer otomatis standalone (PowerShell 5.1 & 7)
 ├── install.bat               # Launcher double-click untuk Windows
 ├── uninstall.ps1             # Pemulih workbench.html & CSS/JS
 └── README.MD
@@ -45,7 +46,7 @@ CustomVSCODE/
    powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
    ```
    Opsi tambahan:
-   - Pasang sekalian ekstensi pendukung (`Error Lens`, `Better Comments`, `Custom CSS and JS Loader`):
+   - Pasang sekalian ekstensi opsional (`Error Lens` & `Better Comments`):
      ```powershell
      .\install.ps1 -InstallExtensions
      ```
@@ -55,13 +56,12 @@ CustomVSCODE/
      ```
 3. Buka kembali **Visual Studio Code**.
 
-## 🔤 Font & Ekstensi yang Disarankan
+## 🔤 Font & Ekstensi Opsional
 
 - **Font**: `FiraCode Nerd Font` (fallback ke `JetBrainsMono NF` / `Cascadia Code NF`).
-- **Ekstensi**:
+- **Ekstensi opsional** (hanya untuk highlight komentar & inline error):
   - `usernamehw.errorlens`
   - `aaron-bond.better-comments`
-  - `be5invis.vscode-custom-css` *(opsional; installer sudah mem-patch `workbench.html` secara langsung)*
 
 ## 🔄 Setelah VS Code Auto-Update
 

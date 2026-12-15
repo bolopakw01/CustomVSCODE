@@ -45,36 +45,52 @@ function Find-WorkbenchDir {
     return $latest.DirectoryName
 }
 
+function Strip-WorkbenchInjections {
+    param([string]$HtmlText)
+    $out = [regex]::Replace($HtmlText, '(?s)\r?\n?<!-- MATCHA-ACID-START -->.*?<!-- MATCHA-ACID-END -->\r?\n?', "`r`n")
+    $out = [regex]::Replace($out, '(?s)\r?\n?<!-- !! VSCODE-CUSTOM-CSS-SESSION-ID .*?<!-- !! VSCODE-CUSTOM-CSS-END !! -->\r?\n?', "`r`n")
+    $out = [regex]::Replace($out, '(?s)\r?\n?<!-- !! VSCODE-CUSTOM-CSS-START !! -->.*?<!-- !! VSCODE-CUSTOM-CSS-END !! -->\r?\n?', "`r`n")
+    return $out
+}
+
 Write-Host "=== Matcha Acid CustomVSCODE Uninstaller ===" -ForegroundColor Yellow
 
 $workbenchDir = Find-WorkbenchDir -OverrideDir $VSCodeInstallDir
 $wbHtmlPath = Join-Path $workbenchDir "workbench.html"
-$bakFiles = Get-ChildItem -Path $workbenchDir -Filter "workbench.*.bak-custom-css" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending
+$wbBakPath = Join-Path $workbenchDir "workbench.html.bak-matcha-acid"
+$oldCustomCssBaks = Get-ChildItem -Path $workbenchDir -Filter "workbench.*.bak-custom-css" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending
 
-if ($bakFiles) {
-    $bakFile = $bakFiles | Select-Object -First 1
+if (Test-Path $wbBakPath) {
+    Copy-Item -Path $wbBakPath -Destination $wbHtmlPath -Force
+    Remove-Item -Path $wbBakPath -Force -ErrorAction SilentlyContinue
+    foreach ($b in @($oldCustomCssBaks)) {
+        Remove-Item -Path $b.FullName -Force -ErrorAction SilentlyContinue
+    }
+    Write-Host "workbench.html dipulihkan dari backup." -ForegroundColor Cyan
+} elseif ($oldCustomCssBaks) {
+    $bakFile = $oldCustomCssBaks | Select-Object -First 1
     Copy-Item -Path $bakFile.FullName -Destination $wbHtmlPath -Force
-    foreach ($b in @($bakFiles)) {
+    foreach ($b in @($oldCustomCssBaks)) {
         Remove-Item -Path $b.FullName -Force -ErrorAction SilentlyContinue
     }
     Write-Host "workbench.html dipulihkan dari backup." -ForegroundColor Cyan
 } else {
     $html = [System.IO.File]::ReadAllText($wbHtmlPath, $utf8NoBom)
-    $cleaned = [regex]::Replace($html, '(?s)\r?\n?<!-- !! VSCODE-CUSTOM-CSS-SESSION-ID .*?<!-- !! VSCODE-CUSTOM-CSS-END !! -->\r?\n?', "`r`n")
+    $cleaned = Strip-WorkbenchInjections -HtmlText $html
     [System.IO.File]::WriteAllText($wbHtmlPath, $cleaned, $utf8NoBom)
-    Write-Host "Tag custom CSS dihapus dari workbench.html." -ForegroundColor Cyan
+    Write-Host "Tag custom CSS/JS dihapus dari workbench.html." -ForegroundColor Cyan
 }
 
-foreach ($f in @("chalkflow-bg.js", "originkit-text-fx.js")) {
+foreach ($f in @("mac-window-controls.css", "chalkflow-bg.js", "originkit-text-fx.js")) {
     $p = Join-Path $workbenchDir $f
     if (Test-Path $p) {
         Remove-Item -Path $p -Force
     }
 }
 
-$userCss = Join-Path $env:APPDATA "Code\User\mac-window-controls.css"
-if (Test-Path $userCss) {
-    Remove-Item -Path $userCss -Force
+$legacyUserCss = Join-Path $env:APPDATA "Code\User\mac-window-controls.css"
+if (Test-Path $legacyUserCss) {
+    Remove-Item -Path $legacyUserCss -Force
 }
 
 if ($RemoveTheme) {
