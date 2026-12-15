@@ -243,30 +243,8 @@
 }
 
 /* ==========================================================================
-   6. Status bar Matcha Acid surface, pill hover & semantic icon colors
+   6. Status bar error, warning, info & alert bell icon colors
    ========================================================================== */
-.monaco-workbench .part.statusbar {
-  background: linear-gradient(90deg, #0D120B 0%, #10150E 50%, #0C100B 100%) !important;
-  border-top: 1px solid rgba(184, 242, 90, 0.22) !important;
-  color: #D8E2CE !important;
-}
-
-.monaco-workbench .part.statusbar > .items-container > .statusbar-item > a.statusbar-item-label {
-  border-radius: 6px !important;
-  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease !important;
-}
-
-.monaco-workbench .part.statusbar > .items-container > .statusbar-item:not(.remote-kind):not(.error-kind):not(.warning-kind) > a.statusbar-item-label:hover:not(.disabled) {
-  background-color: rgba(184, 242, 90, 0.14) !important;
-  color: #B8F25A !important;
-  box-shadow: inset 0 0 0 1px rgba(184, 242, 90, 0.28) !important;
-}
-
-.monaco-workbench .part.statusbar .codicon-source-control,
-.monaco-workbench .part.statusbar .codicon-git-branch,
-.monaco-workbench .part.statusbar .codicon-sync {
-  color: #B8F25A !important;
-}
 .monaco-workbench .part.statusbar .codicon-error {
   color: #FF6B6B !important;
 }
@@ -279,6 +257,37 @@
 .monaco-workbench .part.statusbar .codicon-bell,
 .monaco-workbench .part.statusbar .codicon-bell-dot {
   color: #F6D27A !important;
+}
+
+/* Bottom-left Remote Window indicator (VS Code 1.151 removes .remote-kind on local windows) */
+.monaco-workbench .part.statusbar > .items-container > .statusbar-item[id="status.host"],
+.monaco-workbench .part.statusbar > .items-container > .statusbar-item.remote-kind {
+  background: linear-gradient(135deg, #B8F25A 0%, #96D83B 100%) !important;
+  color: #0B0C0E !important;
+  border-radius: 6px !important;
+  margin-right: 6px !important;
+  box-shadow: 0 2px 8px rgba(184, 242, 90, 0.22) !important;
+  transition: background 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.monaco-workbench .part.statusbar > .items-container > .statusbar-item[id="status.host"] > .statusbar-item-label,
+.monaco-workbench .part.statusbar > .items-container > .statusbar-item[id="status.host"] .codicon,
+.monaco-workbench .part.statusbar > .items-container > .statusbar-item.remote-kind > .statusbar-item-label,
+.monaco-workbench .part.statusbar > .items-container > .statusbar-item.remote-kind .codicon {
+  color: #0B0C0E !important;
+  font-weight: 600 !important;
+}
+
+.monaco-workbench .part.statusbar > .items-container > .statusbar-item[id="status.host"]:hover,
+.monaco-workbench .part.statusbar > .items-container > .statusbar-item.remote-kind:hover {
+  background: linear-gradient(135deg, #CCF87A 0%, #B8F25A 100%) !important;
+  box-shadow: 0 2px 12px rgba(184, 242, 90, 0.36) !important;
+}
+
+.monaco-workbench .part.statusbar > .items-container > .statusbar-item[id="status.host"] > a.statusbar-item-label:hover:not(.disabled),
+.monaco-workbench .part.statusbar > .items-container > .statusbar-item.remote-kind > a.statusbar-item-label:hover:not(.disabled) {
+  background-color: transparent !important;
+  color: #0B0C0E !important;
 }
 
 /* ==========================================================================
