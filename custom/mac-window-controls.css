@@ -506,18 +506,30 @@
   background: #B8F25A !important;
 }
 
-.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab .tab-actions .action-label.codicon-close {
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-actions .action-label.codicon-close,
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-actions .action-label.codicon-close-small {
   border-radius: 6px !important;
   transition: background-color 0.18s ease, color 0.18s ease, opacity 0.18s ease !important;
 }
 
-.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab:not(.dirty) .tab-actions .action-label.codicon-close,
-.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab:not(.dirty) .tab-actions .action-label.codicon-close::before {
+/* Red close X icon on opened tabs (supports VS Code 1.151 .codicon-close-small + .modern-ui-tabs specificity) */
+.monaco-workbench.modern-ui-tabs .part.editor > .content .editor-group-container.active > .title .tabs-container > .tab.active:not(.dirty):not(.sticky) > .tab-actions .action-label.codicon,
+.monaco-workbench.modern-ui-tabs .part.editor > .content .editor-group-container:not(.active) > .title .tabs-container > .tab.active:not(.dirty):not(.sticky) > .tab-actions .action-label.codicon,
+.monaco-workbench.modern-ui-tabs .part.editor > .content .editor-group-container.active > .title .tabs-container > .tab:hover:not(.dirty):not(.sticky) > .tab-actions .action-label.codicon,
+.monaco-workbench.modern-ui-tabs .part.editor > .content .editor-group-container:not(.active) > .title .tabs-container > .tab:hover:not(.dirty):not(.sticky) > .tab-actions .action-label.codicon,
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab:not(.dirty):not(.sticky) > .tab-actions .action-label.codicon-close,
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab:not(.dirty):not(.sticky) > .tab-actions .action-label.codicon-close::before,
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab:not(.dirty):not(.sticky) > .tab-actions .action-label.codicon-close-small,
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab:not(.dirty):not(.sticky) > .tab-actions .action-label.codicon-close-small::before {
   color: #FF5F57 !important;
 }
 
-.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab .tab-actions .action-label.codicon-close:hover,
-.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab .tab-actions .action-label.codicon-close:hover::before {
+.monaco-workbench.modern-ui-tabs .part.editor > .content .editor-group-container.active > .title .tabs-container > .tab:not(.sticky) > .tab-actions .action-label.codicon:hover,
+.monaco-workbench.modern-ui-tabs .part.editor > .content .editor-group-container:not(.active) > .title .tabs-container > .tab:not(.sticky) > .tab-actions .action-label.codicon:hover,
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-actions .action-label.codicon-close:hover,
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-actions .action-label.codicon-close:hover::before,
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-actions .action-label.codicon-close-small:hover,
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-actions .action-label.codicon-close-small:hover::before {
   background-color: rgba(255, 95, 87, 0.22) !important;
   color: #FF7B73 !important;
 }
