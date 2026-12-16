@@ -1,14 +1,15 @@
-/* Globe — Originkit (Zero-dependency 2D Canvas 3D port for Matcha Acid VS Code AI Chat background) */
+/* Globe — Originkit (Zero-dependency 2D Canvas 3D interactive port for Matcha Acid VS Code AI Chat) */
 (function () {
   "use strict";
 
   const CFG = {
     speed: 2.0,                   // 0..10 (Originkit UI scale)
+    smoothing: 8,                 // 0..10 (Originkit inertia & lerp smoothing)
+    dragSpeed: 5,                 // 0..10 (Originkit drag sensitivity)
     direction: "left",            // "left" | "right"
     initialLatitude: 23,
     initialLongitude: -23,
-    stopOnHover: false,           // Keep gentle motion while reading chat; slows on hover instead
-    hoverSpeedFactor: 0.25,
+    stopOnHover: true,            // Pause auto-spin while pointer is directly over the globe sphere
     showGrid: true,
     showOutline: true,
     gridSpacing: 15,
@@ -18,19 +19,31 @@
     verticalOffset: 0,            // Locked dead-center of the AI Chat panel
     oceanFill: "rgba(10, 12, 16, 0.46)",
     rimColor: "rgba(184, 242, 90, 0.24)",
-    rimGlow: "rgba(184, 242, 90, 0.08)",
+    rimHoverColor: "rgba(184, 242, 90, 0.48)",
+    rimGlow: "rgba(184, 242, 90, 0.09)",
+    rimHoverGlow: "rgba(184, 242, 90, 0.17)",
     gridColor: "rgba(184, 242, 90, 0.085)",
-    outlineColor: "rgba(140, 224, 206, 0.22)",
+    outlineColor: "rgba(140, 224, 206, 0.24)",
     dotRgb: [184, 242, 90],       // Matcha Acid #B8F25A
-    dotMinAlpha: 0.08,
-    dotMaxAlpha: 0.44,
-    backDotAlpha: 0.055,
+    dotMinAlpha: 0.09,
+    dotMaxAlpha: 0.46,
+    backDotAlpha: 0.06,
     dataUrl:
       "https://raw.githubusercontent.com/martynafford/natural-earth-geojson/refs/heads/master/50m/physical/ne_50m_land.json",
     cacheKey: "matcha_originkit_globe_v1",
   };
 
   const DEG2RAD = Math.PI / 180;
+
+  function mapLinear(v, inMin, inMax, outMin, outMax) {
+    if (inMax === inMin) return outMin;
+    return outMin + ((v - inMin) / (inMax - inMin)) * (outMax - outMin);
+  }
+
+  const smoothingN = Math.max(0, Math.min(1, CFG.smoothing / 10));
+  const lerpFactor = smoothingN === 0 ? 1 : mapLinear(smoothingN, 0, 1, 0.4, 0.07);
+  const velocityDecay = mapLinear(smoothingN, 0, 1, 0.72, 0.94);
+  const dragSensitivity = mapLinear(Math.max(0, Math.min(10, CFG.dragSpeed)), 0, 10, 0.002, 0.016);
 
   function latLngToVec(lat, lng) {
     const la = lat * DEG2RAD;
@@ -39,7 +52,6 @@
     return [cLa * Math.sin(lo), Math.sin(la), cLa * Math.cos(lo)];
   }
 
-  // Build graticule polylines (15 deg spacing)
   function buildGraticule() {
     const lines = [];
     const step = CFG.gridSpacing;
@@ -60,7 +72,6 @@
     return lines;
   }
 
-  // Fallback dots on sphere while GeoJSON loads or if offline on first launch
   function buildFallbackDots() {
     const dots = [];
     for (let lat = -75; lat <= 75; lat += 7.5) {
@@ -224,12 +235,36 @@
           }
         } catch (_) {}
       })
-      .catch(function () {
-        // Keep fallback sphere grid & dots gracefully when offline
-      })
+      .catch(function () {})
       .finally(function () {
         sharedWorld.loading = false;
       });
+  }
+
+  const INTERACTIVE_BLOCK_SELECTOR = [
+    "textarea",
+    "input",
+    "button",
+    "a",
+    "select",
+    "[contenteditable='true']",
+    ".monaco-editor",
+    ".chat-input-container",
+    ".monaco-action-bar",
+    ".monaco-toolbar",
+    ".scrollbar",
+    ".slider",
+    ".monaco-sash",
+    ".chat-welcome-view-suggested-prompt",
+    ".chat-tip-widget",
+    ".rendered-markdown",
+    ".interactive-result-code-block",
+    ".pane-header",
+  ].join(",");
+
+  function isInteractiveChild(target) {
+    if (!target || target.nodeType !== 1) return false;
+    return !!(target.closest && target.closest(INTERACTIVE_BLOCK_SELECTOR));
   }
 
   const mounted = new Map();
@@ -264,6 +299,15 @@
     ctx.stroke();
   }
 
+  function getGlobeGeometry(st) {
+    const cx = st.w * 0.5;
+    const cy = st.h * (0.5 + CFG.verticalOffset);
+    const R = Math.max(52, Math.min(st.w * CFG.scaleRatio, st.h * 0.30, 180));
+    const camDist = 3.2;
+    const projRimR = R * (camDist / Math.sqrt(camDist * camDist - 1));
+    return { cx: cx, cy: cy, R: R, camDist: camDist, projRimR: projRimR };
+  }
+
   function renderInstance(st) {
     const ctx = st.ctx;
     const W = st.w;
@@ -274,19 +318,17 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    const cx = W * 0.5;
-    const cy = H * (0.5 + CFG.verticalOffset);
-    const R = Math.max(52, Math.min(W * CFG.scaleRatio, H * 0.30, 180));
-    const camDist = 3.2;
-    const projRimR = R * (camDist / Math.sqrt(camDist * camDist - 1));
+    const g = getGlobeGeometry(st);
+    const cx = g.cx, cy = g.cy, R = g.R, camDist = g.camDist, projRimR = g.projRimR;
+    const hi = st.hoverGlow; // 0..1 smooth hover/drag glow factor
 
     // Soft ambient Matcha halo behind globe
-    const halo = ctx.createRadialGradient(cx, cy, projRimR * 0.65, cx, cy, projRimR * 1.28);
-    halo.addColorStop(0, CFG.rimGlow);
+    const halo = ctx.createRadialGradient(cx, cy, projRimR * 0.62, cx, cy, projRimR * (1.26 + hi * 0.12));
+    halo.addColorStop(0, hi > 0.3 ? CFG.rimHoverGlow : CFG.rimGlow);
     halo.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(cx, cy, projRimR * 1.28, 0, Math.PI * 2);
+    ctx.arc(cx, cy, projRimR * (1.26 + hi * 0.12), 0, Math.PI * 2);
     ctx.fill();
 
     // Translucent obsidian ocean sphere
@@ -295,10 +337,12 @@
     ctx.arc(cx, cy, projRimR, 0, Math.PI * 2);
     ctx.fill();
 
-    const sinY = Math.sin(st.rotY);
-    const cosY = Math.cos(st.rotY);
-    const sinX = Math.sin(st.rotX);
-    const cosX = Math.cos(st.rotX);
+    const rotY = st.rotY + st.parallaxY;
+    const rotX = st.rotX + st.parallaxX;
+    const sinY = Math.sin(rotY);
+    const cosY = Math.cos(rotY);
+    const sinX = Math.sin(rotX);
+    const cosX = Math.cos(rotX);
 
     // Subtle graticule grid
     if (CFG.showGrid) {
@@ -320,12 +364,11 @@
       }
     }
 
-    // Dotted continents (back hemisphere faint + front hemisphere depth-shaded)
+    // Dotted continents (back hemisphere ghost + front hemisphere depth-shaded)
     const dots = sharedWorld.dots;
     const dr = CFG.dotRgb[0], dg = CFG.dotRgb[1], db = CFG.dotRgb[2];
     const baseDotR = Math.max(0.85, (R / 150) * CFG.dotSize);
 
-    // Back-hemisphere ghost dots for true 3D glass-sphere depth
     ctx.fillStyle = "rgba(" + dr + "," + dg + "," + db + "," + CFG.backDotAlpha + ")";
     ctx.beginPath();
     for (let i = 0; i < dots.length; i++) {
@@ -344,7 +387,6 @@
     }
     ctx.fill();
 
-    // Front-hemisphere dots bucketed into 4 depth bands for ultra-fast batching
     const buckets = [[], [], [], []];
     for (let i = 0; i < dots.length; i++) {
       const v = dots[i];
@@ -360,11 +402,12 @@
         buckets[b].push(sx, sy);
       }
     }
+    const alphaBoost = hi * 0.14;
     for (let b = 0; b < 4; b++) {
       const list = buckets[b];
       if (list.length === 0) continue;
       const t = (b + 0.6) / 4;
-      const alpha = CFG.dotMinAlpha + (CFG.dotMaxAlpha - CFG.dotMinAlpha) * t;
+      const alpha = Math.min(0.82, CFG.dotMinAlpha + (CFG.dotMaxAlpha - CFG.dotMinAlpha) * t + alphaBoost * t);
       const rad = baseDotR * (0.75 + 0.35 * t);
       ctx.fillStyle = "rgba(" + dr + "," + dg + "," + db + "," + alpha.toFixed(3) + ")";
       ctx.beginPath();
@@ -376,9 +419,9 @@
       ctx.fill();
     }
 
-    // Crisp outer rim stroke
-    ctx.strokeStyle = CFG.rimColor;
-    ctx.lineWidth = 1;
+    // Crisp outer rim stroke (brightens smoothly on hover/drag)
+    ctx.strokeStyle = hi > 0.3 ? CFG.rimHoverColor : CFG.rimColor;
+    ctx.lineWidth = 1 + hi * 0.45;
     ctx.beginPath();
     ctx.arc(cx, cy, projRimR, 0, Math.PI * 2);
     ctx.stroke();
@@ -403,17 +446,56 @@
 
     const dir = CFG.direction === "left" ? -1 : 1;
     const baseRadPerSec = (Math.max(0, Math.min(10, CFG.speed)) / 10) * 0.55;
+    const frameScale = dt * 60;
 
     mounted.forEach(function (st, container) {
       if (!container.isConnected) {
         unmountContainer(container);
         return;
       }
-      if (!reduceMotion && baseRadPerSec > 0) {
-        const mult = st.hovering ? (CFG.stopOnHover ? 0 : CFG.hoverSpeedFactor) : 1;
-        st.curMult += (mult - st.curMult) * (1 - Math.exp(-dt / 0.2));
-        st.rotY += dir * baseRadPerSec * st.curMult * dt;
+
+      // Self-heal if VS Code cleared or reordered container children
+      if (!st.canvas.isConnected || st.canvas.parentNode !== container) {
+        container.insertBefore(st.canvas, container.firstChild);
       }
+
+      // Self-heal if dimensions changed without ResizeObserver firing
+      const cw = Math.round(container.clientWidth || container.offsetWidth || 0);
+      const ch = Math.round(container.clientHeight || container.offsetHeight || 0);
+      if (cw > 0 && ch > 0 && (cw !== st.w || ch !== st.h)) {
+        st.resize();
+      }
+
+      if (!st.isDragging) {
+        if (!reduceMotion && baseRadPerSec > 0 && (!CFG.stopOnHover || !st.hoverSphere)) {
+          st.targetRotY += dir * baseRadPerSec * dt;
+        }
+        if (Math.abs(st.velY) > 0.0004 || Math.abs(st.velX) > 0.0004) {
+          st.targetRotY += st.velY * frameScale;
+          st.targetRotX += st.velX * frameScale;
+          st.targetRotX = Math.max(-1.45, Math.min(1.45, st.targetRotX));
+          const decay = Math.pow(velocityDecay, frameScale);
+          st.velY *= decay;
+          st.velX *= decay;
+        } else {
+          st.velY = 0;
+          st.velX = 0;
+        }
+      }
+
+      const lf = 1 - Math.pow(1 - lerpFactor, Math.max(0.5, frameScale));
+      st.rotY += (st.targetRotY - st.rotY) * lf;
+      st.rotX += (st.targetRotX - st.rotX) * lf;
+      st.rotX = Math.max(-1.45, Math.min(1.45, st.rotX));
+
+      // Gentle magnetic tilt toward pointer when hovering chat panel
+      const pRate = 1 - Math.exp(-dt / 0.18);
+      st.parallaxY += (st.targetParallaxY - st.parallaxY) * pRate;
+      st.parallaxX += (st.targetParallaxX - st.parallaxX) * pRate;
+
+      const glowTarget = st.isDragging || st.hoverSphere ? 1 : 0;
+      st.hoverGlow += (glowTarget - st.hoverGlow) * (1 - Math.exp(-dt / 0.16));
+
       renderInstance(st);
     });
   }
@@ -426,11 +508,17 @@
   }
 
   function mountContainer(container) {
-    if (mounted.has(container)) return;
+    if (mounted.has(container)) {
+      const existingSt = mounted.get(container);
+      if (existingSt && (!existingSt.canvas.isConnected || existingSt.canvas.parentNode !== container)) {
+        container.insertBefore(existingSt.canvas, container.firstChild);
+      }
+      return;
+    }
     loadWorldOnce();
 
-    const existing = container.querySelector(":scope > .matcha-globe-canvas");
-    if (existing) existing.remove();
+    const stale = container.querySelector(":scope > .matcha-globe-canvas");
+    if (stale) stale.remove();
 
     const canvas = document.createElement("canvas");
     canvas.className = "matcha-globe-canvas";
@@ -443,22 +531,40 @@
       return;
     }
 
+    const initY = CFG.initialLongitude * DEG2RAD;
+    const initX = CFG.initialLatitude * DEG2RAD;
+
     const st = {
       canvas: canvas,
       ctx: ctx,
       w: 0,
       h: 0,
       dpr: 1,
-      rotY: CFG.initialLongitude * DEG2RAD,
-      rotX: CFG.initialLatitude * DEG2RAD,
-      hovering: false,
-      curMult: 1,
+      rotY: initY,
+      rotX: initX,
+      targetRotY: initY,
+      targetRotX: initX,
+      velY: 0,
+      velX: 0,
+      parallaxY: 0,
+      parallaxX: 0,
+      targetParallaxY: 0,
+      targetParallaxX: 0,
+      hoverSphere: false,
+      hoverGlow: 0,
+      isDragging: false,
+      lastX: 0,
+      lastY: 0,
       ro: null,
-      onEnter: null,
-      onLeave: null,
+      resize: null,
+      onPointerMove: null,
+      onPointerLeave: null,
+      onPointerDown: null,
+      onWindowMove: null,
+      onWindowUp: null,
     };
 
-    function resize() {
+    st.resize = function () {
       const nw = Math.round(container.clientWidth || container.offsetWidth || 0);
       const nh = Math.round(container.clientHeight || container.offsetHeight || 0);
       const ndpr = Math.min(2, window.devicePixelRatio || 1);
@@ -469,23 +575,73 @@
       canvas.width = Math.max(1, Math.round(st.w * st.dpr));
       canvas.height = Math.max(1, Math.round(st.h * st.dpr));
       renderInstance(st);
-    }
-    resize();
+    };
+    st.resize();
 
     if (typeof ResizeObserver !== "undefined") {
-      const ro = new ResizeObserver(resize);
+      const ro = new ResizeObserver(st.resize);
       ro.observe(container);
       st.ro = ro;
     }
 
-    st.onEnter = function () {
-      st.hovering = true;
+    st.onPointerMove = function (e) {
+      if (st.w < 40 || st.h < 40) return;
+      const rect = container.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const g = getGlobeGeometry(st);
+      const dist = Math.hypot(mx - g.cx, my - g.cy);
+      st.hoverSphere = dist <= g.projRimR;
+
+      // Subtle interactive magnetic tilt toward pointer
+      const nx = Math.max(-1, Math.min(1, (mx - g.cx) / (st.w * 0.5 || 1)));
+      const ny = Math.max(-1, Math.min(1, (my - g.cy) / (st.h * 0.5 || 1)));
+      st.targetParallaxY = nx * 0.22;
+      st.targetParallaxX = ny * 0.16;
     };
-    st.onLeave = function () {
-      st.hovering = false;
+
+    st.onPointerLeave = function () {
+      st.hoverSphere = false;
+      st.targetParallaxY = 0;
+      st.targetParallaxX = 0;
     };
-    container.addEventListener("pointerenter", st.onEnter, { passive: true });
-    container.addEventListener("pointerleave", st.onLeave, { passive: true });
+
+    st.onWindowMove = function (e) {
+      if (!st.isDragging) return;
+      const dx = e.clientX - st.lastX;
+      const dy = e.clientY - st.lastY;
+      st.targetRotY += dx * dragSensitivity;
+      st.targetRotX = Math.max(-1.45, Math.min(1.45, st.targetRotX + dy * dragSensitivity));
+      st.velY = dx * dragSensitivity * 0.35;
+      st.velX = dy * dragSensitivity * 0.35;
+      st.lastX = e.clientX;
+      st.lastY = e.clientY;
+    };
+
+    st.onWindowUp = function () {
+      if (!st.isDragging) return;
+      st.isDragging = false;
+      window.removeEventListener("pointermove", st.onWindowMove);
+      window.removeEventListener("pointerup", st.onWindowUp);
+      window.removeEventListener("pointercancel", st.onWindowUp);
+    };
+
+    st.onPointerDown = function (e) {
+      if (e.button !== 0) return;
+      if (isInteractiveChild(e.target)) return;
+      st.isDragging = true;
+      st.velY = 0;
+      st.velX = 0;
+      st.lastX = e.clientX;
+      st.lastY = e.clientY;
+      window.addEventListener("pointermove", st.onWindowMove, { passive: true });
+      window.addEventListener("pointerup", st.onWindowUp, { passive: true });
+      window.addEventListener("pointercancel", st.onWindowUp, { passive: true });
+    };
+
+    container.addEventListener("pointermove", st.onPointerMove, { passive: true });
+    container.addEventListener("pointerleave", st.onPointerLeave, { passive: true });
+    container.addEventListener("pointerdown", st.onPointerDown, { passive: true });
 
     mounted.set(container, st);
     ensureLoop();
@@ -495,8 +651,14 @@
     const st = mounted.get(container);
     if (!st) return;
     if (st.ro) st.ro.disconnect();
-    if (st.onEnter) container.removeEventListener("pointerenter", st.onEnter);
-    if (st.onLeave) container.removeEventListener("pointerleave", st.onLeave);
+    if (st.onPointerMove) container.removeEventListener("pointermove", st.onPointerMove);
+    if (st.onPointerLeave) container.removeEventListener("pointerleave", st.onPointerLeave);
+    if (st.onPointerDown) container.removeEventListener("pointerdown", st.onPointerDown);
+    if (st.onWindowMove) window.removeEventListener("pointermove", st.onWindowMove);
+    if (st.onWindowUp) {
+      window.removeEventListener("pointerup", st.onWindowUp);
+      window.removeEventListener("pointercancel", st.onWindowUp);
+    }
     if (st.canvas && st.canvas.parentNode) st.canvas.remove();
     mounted.delete(container);
   }
@@ -504,17 +666,15 @@
   function syncChatContainers() {
     const found = new Set();
 
-    // Primary target: fixed-height Secondary Side Bar content (AI Chat panel)
+    // Always mount on Secondary Side Bar content (keeps globe persistent across Tips, Welcome, Find Agent, and Chat)
     const auxContents = document.querySelectorAll(".monaco-workbench .part.auxiliarybar > .content");
     for (let i = 0; i < auxContents.length; i++) {
       const aux = auxContents[i];
-      if (aux.querySelector(".interactive-session, .chat-view-welcome")) {
-        found.add(aux);
-        mountContainer(aux);
-      }
+      found.add(aux);
+      mountContainer(aux);
     }
 
-    // Fallback target: Chat opened as an Editor tab or standalone Sessions view (not inside auxiliarybar)
+    // Fallback target: Chat opened as an Editor tab or standalone Sessions window (not inside auxiliarybar)
     const sessions = document.querySelectorAll(".monaco-workbench .interactive-session");
     for (let i = 0; i < sessions.length; i++) {
       const el = sessions[i];

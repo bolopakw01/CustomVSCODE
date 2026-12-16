@@ -808,6 +808,10 @@
 .monaco-workbench .part.auxiliarybar > .content .split-view-view,
 .monaco-workbench .part.auxiliarybar .pane-body,
 .monaco-workbench .part.auxiliarybar .composite.viewlet,
+.monaco-workbench .part.auxiliarybar .agent-sessions-viewpane,
+.monaco-workbench .part.auxiliarybar .agent-sessions-control-container,
+.monaco-workbench .part.auxiliarybar .monaco-list,
+.monaco-workbench .part.auxiliarybar .monaco-list-rows,
 .monaco-workbench .interactive-session,
 .monaco-workbench .interactive-session .interactive-list,
 .monaco-workbench .interactive-session .interactive-list > .monaco-list,
@@ -815,6 +819,15 @@
 .monaco-workbench .interactive-session .interactive-list > .monaco-list > .monaco-scrollable-element > .monaco-list-rows,
 .monaco-workbench .interactive-session .interactive-item-container:not(.interactive-request),
 .monaco-workbench .interactive-session .chat-view-welcome,
+.monaco-workbench .interactive-session .chat-welcome-view-container,
+.monaco-workbench .interactive-session .chat-welcome-view-suggested-prompts,
+.monaco-workbench .interactive-session .chat-getting-started-tip-container,
 .monaco-workbench .part.auxiliarybar .chat-view-welcome {
   background-color: transparent !important;
+  background: transparent !important;
+}
+
+.monaco-workbench .interactive-session .chat-getting-started-tip-container .chat-tip-widget {
+  background-color: rgba(20, 23, 30, 0.78) !important;
+  backdrop-filter: blur(8px) !important;
 }
