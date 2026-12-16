@@ -17,6 +17,7 @@ Kustomisasi lengkap Visual Studio Code dengan desain **Matcha Acid**: tema gelap
   - [`custom/chalkflow-bg.js`](custom/chalkflow-bg.js): Kanvas geometri interaktif di area editor kosong.
   - [`custom/originkit-text-fx.js`](custom/originkit-text-fx.js): Efek flicker per-huruf pada titlebar dan scramble text saat membuka tab file.
   - [`custom/neon-tab-border.js`](custom/neon-tab-border.js): Efek Originkit Glow Border (dual comet berputar + hover speed boost) pada border tab file aktif.
+  - [`custom/globe-chat-bg.js`](custom/globe-chat-bg.js): Latar belakang Originkit 3D Dotted Globe berputar untuk panel AI Chat bawaan VS Code.
 - **Installer Otomatis 1-Klik** ([`install.bat`](install.bat) / [`install.ps1`](install.ps1)): Langsung memasang tema, menyalin CSS/JS, mem-patch `workbench.html`, dan menggabungkan `settings.json` tanpa menimpa pengaturan lain milik Anda.
 
 ## 📂 Struktur Proyek
@@ -25,6 +26,7 @@ Kustomisasi lengkap Visual Studio Code dengan desain **Matcha Acid**: tema gelap
 CustomVSCODE/
 ├── custom/
 │   ├── chalkflow-bg.js
+│   ├── globe-chat-bg.js
 │   ├── mac-window-controls.css
 │   ├── neon-tab-border.js
 │   └── originkit-text-fx.js

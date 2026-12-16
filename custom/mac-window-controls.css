@@ -772,3 +772,35 @@
 .monaco-workbench .part.editor .editor-group-container:not(.empty) > .matcha-chalkflow-canvas {
   display: none !important;
 }
+
+/* ==========================================================================
+   11. Originkit 3D Dotted Globe Background for VS Code AI Chat Panel
+   ========================================================================== */
+.monaco-workbench .interactive-session {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.monaco-workbench .interactive-session > .matcha-globe-canvas {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  display: block !important;
+}
+
+.monaco-workbench .interactive-session > :not(.matcha-globe-canvas) {
+  position: relative !important;
+  z-index: 1 !important;
+}
+
+.monaco-workbench .interactive-session .interactive-list,
+.monaco-workbench .interactive-session .interactive-list > .monaco-list,
+.monaco-workbench .interactive-session .interactive-list > .monaco-list > .monaco-scrollable-element,
+.monaco-workbench .interactive-session .interactive-list > .monaco-list > .monaco-scrollable-element > .monaco-list-rows,
+.monaco-workbench .interactive-session .interactive-item-container:not(.interactive-request),
+.monaco-workbench .interactive-session .chat-view-welcome {
+  background-color: transparent !important;
+}
