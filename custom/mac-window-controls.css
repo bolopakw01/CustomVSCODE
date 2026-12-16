@@ -776,11 +776,13 @@
 /* ==========================================================================
    11. Originkit 3D Dotted Globe Background for VS Code AI Chat Panel
    ========================================================================== */
+.monaco-workbench .part.auxiliarybar > .content,
 .monaco-workbench .interactive-session {
   position: relative !important;
   overflow: hidden !important;
 }
 
+.monaco-workbench .part.auxiliarybar > .content > .matcha-globe-canvas,
 .monaco-workbench .interactive-session > .matcha-globe-canvas {
   position: absolute !important;
   inset: 0 !important;
@@ -791,16 +793,22 @@
   display: block !important;
 }
 
-.monaco-workbench .interactive-session > :not(.matcha-globe-canvas) {
+.monaco-workbench .part.auxiliarybar > .content > .composite.viewlet,
+.monaco-workbench .interactive-session > .interactive-list,
+.monaco-workbench .interactive-session > .interactive-input-part {
   position: relative !important;
   z-index: 1 !important;
 }
 
+.monaco-workbench .part.auxiliarybar .pane-body,
+.monaco-workbench .part.auxiliarybar .composite.viewlet,
+.monaco-workbench .interactive-session,
 .monaco-workbench .interactive-session .interactive-list,
 .monaco-workbench .interactive-session .interactive-list > .monaco-list,
 .monaco-workbench .interactive-session .interactive-list > .monaco-list > .monaco-scrollable-element,
 .monaco-workbench .interactive-session .interactive-list > .monaco-list > .monaco-scrollable-element > .monaco-list-rows,
 .monaco-workbench .interactive-session .interactive-item-container:not(.interactive-request),
-.monaco-workbench .interactive-session .chat-view-welcome {
+.monaco-workbench .interactive-session .chat-view-welcome,
+.monaco-workbench .part.auxiliarybar .chat-view-welcome {
   background-color: transparent !important;
 }

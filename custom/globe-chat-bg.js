@@ -14,8 +14,8 @@
     gridSpacing: 15,
     dotSpacingDeg: 2.7,
     dotSize: 1.55,
-    scaleRatio: 0.42,             // Radius as fraction of min(width, height)
-    verticalOffset: -0.06,        // Slightly above chat input bar
+    scaleRatio: 0.42,             // Radius as fraction of width (capped by height)
+    verticalOffset: 0,            // Locked dead-center of the AI Chat panel
     oceanFill: "rgba(10, 12, 16, 0.46)",
     rimColor: "rgba(184, 242, 90, 0.24)",
     rimGlow: "rgba(184, 242, 90, 0.08)",
@@ -276,7 +276,7 @@
 
     const cx = W * 0.5;
     const cy = H * (0.5 + CFG.verticalOffset);
-    const R = Math.max(44, Math.min(W, H) * CFG.scaleRatio);
+    const R = Math.max(52, Math.min(W * CFG.scaleRatio, H * 0.30, 180));
     const camDist = 3.2;
     const projRimR = R * (camDist / Math.sqrt(camDist * camDist - 1));
 
@@ -459,9 +459,13 @@
     };
 
     function resize() {
-      st.w = container.clientWidth || container.offsetWidth || 0;
-      st.h = container.clientHeight || container.offsetHeight || 0;
-      st.dpr = Math.min(2, window.devicePixelRatio || 1);
+      const nw = Math.round(container.clientWidth || container.offsetWidth || 0);
+      const nh = Math.round(container.clientHeight || container.offsetHeight || 0);
+      const ndpr = Math.min(2, window.devicePixelRatio || 1);
+      if (nw === st.w && nh === st.h && ndpr === st.dpr) return;
+      st.w = nw;
+      st.h = nh;
+      st.dpr = ndpr;
       canvas.width = Math.max(1, Math.round(st.w * st.dpr));
       canvas.height = Math.max(1, Math.round(st.h * st.dpr));
       renderInstance(st);
@@ -499,12 +503,26 @@
 
   function syncChatContainers() {
     const found = new Set();
+
+    // Primary target: fixed-height Secondary Side Bar content (AI Chat panel)
+    const auxContents = document.querySelectorAll(".monaco-workbench .part.auxiliarybar > .content");
+    for (let i = 0; i < auxContents.length; i++) {
+      const aux = auxContents[i];
+      if (aux.querySelector(".interactive-session, .chat-view-welcome")) {
+        found.add(aux);
+        mountContainer(aux);
+      }
+    }
+
+    // Fallback target: Chat opened as an Editor tab or standalone Sessions view (not inside auxiliarybar)
     const sessions = document.querySelectorAll(".monaco-workbench .interactive-session");
     for (let i = 0; i < sessions.length; i++) {
       const el = sessions[i];
+      if (el.closest(".part.auxiliarybar")) continue;
       found.add(el);
       mountContainer(el);
     }
+
     mounted.forEach(function (_, el) {
       if (!found.has(el) || !el.isConnected) {
         unmountContainer(el);
