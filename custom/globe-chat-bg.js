@@ -16,7 +16,7 @@
     dotSpacingDeg: 2.7,
     dotSize: 1.55,
     scaleRatio: 0.42,             // Radius as fraction of width (capped by height)
-    verticalOffset: 0,            // Locked dead-center of the AI Chat panel
+    verticalOffset: -0.09,        // Slightly above center, clear of the chat input box
     oceanFill: "rgba(10, 12, 16, 0.46)",
     rimColor: "rgba(184, 242, 90, 0.24)",
     rimHoverColor: "rgba(184, 242, 90, 0.48)",
