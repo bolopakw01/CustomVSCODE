@@ -124,6 +124,8 @@ if (Test-Path $legacyUserCss) {
     Remove-Item -Path $legacyUserCss -Force
 }
 
+& schtasks.exe /Delete /F /TN "MatchaAcidVSCodeAutoPatch" 2>$null | Out-Null
+
 if ($RemoveTheme) {
     $vscextRoot = Join-Path $env:USERPROFILE ".vscode\extensions"
     $themeDir = Join-Path $vscextRoot "local.theme-matcha-acid-1.0.0"

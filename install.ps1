@@ -2,7 +2,8 @@ param(
     [string]$VSCodeInstallDir,
     [string]$UserSettingsPath = (Join-Path $env:APPDATA "Code\User\settings.json"),
     [switch]$SkipSettings,
-    [switch]$InstallExtensions
+    [switch]$InstallExtensions,
+    [switch]$NoAutoRepatch
 )
 
 $ErrorActionPreference = "Stop"
@@ -291,7 +292,24 @@ if (-not $SkipSettings) {
     Write-Host "[3/3] SkipSettings aktif - settings.json tidak diubah." -ForegroundColor Yellow
 }
 
-# 4. Optional recommended extensions (tanpa Custom CSS/JS Loader)
+# 4. Auto-repatch task agar patch otomatis diterapkan ulang setelah VS Code auto-update
+if (-not $NoAutoRepatch) {
+    $vbsPath = Join-Path $repoRoot "auto-repatch.vbs"
+    if (Test-Path $vbsPath) {
+        try {
+            $taskName = "MatchaAcidVSCodeAutoPatch"
+            $taskCmd = 'wscript.exe "' + $vbsPath + '"'
+            & schtasks.exe /Create /F /TN $taskName /SC MINUTE /MO 5 /TR $taskCmd 2>$null | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                Write-Host "[4/4] Auto-repatch terdaftar (Task Scheduler '$taskName', cek otomatis tiap 5 menit tanpa jendela)." -ForegroundColor Cyan
+            }
+        } catch {
+            Write-Warning "Auto-repatch tidak dapat didaftarkan otomatis: $($_.Exception.Message)"
+        }
+    }
+}
+
+# 5. Optional recommended extensions (tanpa Custom CSS/JS Loader)
 if ($InstallExtensions) {
     $codeCli = Get-Command code -ErrorAction SilentlyContinue
     if ($codeCli) {
