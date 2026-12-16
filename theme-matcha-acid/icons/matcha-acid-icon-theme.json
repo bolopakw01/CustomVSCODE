@@ -2065,5 +2065,5 @@
   "rootFolder": "folder",
   "rootFolderExpanded": "folder-open",
   "file": "document",
-  "hidesExplorerArrows": false
+  "hidesExplorerArrows": true
 }

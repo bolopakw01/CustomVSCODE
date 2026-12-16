@@ -194,52 +194,183 @@
 }
 
 /* ==========================================================================
-   5. Explorer tree indent guides styled as color-coded insulated cables
+   5. Explorer Super Awesome File Structure (Matcha Acid adaptation)
+   From Uiverse.io by ashif_6672 - https://uiverse.io/ashif_6672/nice-warthog-84
+   MIT License, Copyright (c) ashif_6672 (Ashif)
    ========================================================================== */
-.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide {
-  border-left: none !important;
-  opacity: 0.78 !important;
-  background-repeat: no-repeat !important;
-  background-position: 0 0 !important;
-  background-size: 3px 100% !important;
-  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease !important;
-}
 
-.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide:nth-child(6n+1) {
-  background-image:
-    repeating-linear-gradient(135deg, transparent 0 3px, rgba(0, 0, 0, 0.24) 3px 4.5px),
-    linear-gradient(90deg, #5A7A22 0%, #B8F25A 45%, #E3FFA8 60%, #5A7A22 100%) !important;
-}
-.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide:nth-child(6n+2) {
-  background-image:
-    repeating-linear-gradient(135deg, transparent 0 3px, rgba(0, 0, 0, 0.24) 3px 4.5px),
-    linear-gradient(90deg, #165B80 0%, #38BDF8 45%, #A5E4FF 60%, #165B80 100%) !important;
-}
-.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide:nth-child(6n+3) {
-  background-image:
-    repeating-linear-gradient(135deg, transparent 0 3px, rgba(0, 0, 0, 0.24) 3px 4.5px),
-    linear-gradient(90deg, #855208 0%, #F59E0B 45%, #FFE08A 60%, #855208 100%) !important;
-}
-.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide:nth-child(6n+4) {
-  background-image:
-    repeating-linear-gradient(135deg, transparent 0 3px, rgba(0, 0, 0, 0.24) 3px 4.5px),
-    linear-gradient(90deg, #8A2622 0%, #FF5F57 45%, #FFB3AE 60%, #8A2622 100%) !important;
-}
-.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide:nth-child(6n+5) {
-  background-image:
-    repeating-linear-gradient(135deg, transparent 0 3px, rgba(0, 0, 0, 0.24) 3px 4.5px),
-    linear-gradient(90deg, #563B8A 0%, #A78BFA 45%, #DDD1FF 60%, #563B8A 100%) !important;
-}
-.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide:nth-child(6n+6) {
-  background-image:
-    repeating-linear-gradient(135deg, transparent 0 3px, rgba(0, 0, 0, 0.24) 3px 4.5px),
-    linear-gradient(90deg, #166B4C 0%, #34D399 45%, #A7F3D0 60%, #166B4C 100%) !important;
+/* Subtle 1px vertical guides for all sidebar trees */
+.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide {
+  background-image: none !important;
+  background-color: transparent !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.1) !important;
+  opacity: 0.9 !important;
+  transition: border-color 0.2s ease, opacity 0.2s ease !important;
 }
 
 .monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide.active {
+  border-left-color: rgba(184, 242, 90, 0.48) !important;
   opacity: 1 !important;
-  background-size: 3.5px 100% !important;
-  filter: brightness(1.22) !important;
+}
+
+/* Explorer card frame (.tree-container adaptation) */
+.monaco-workbench .part.sidebar .explorer-folders-view {
+  box-sizing: border-box !important;
+  width: calc(100% - 12px) !important;
+  margin: 0 6px !important;
+  background: #0C0F14 !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 10px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 2px 10px rgba(0, 0, 0, 0.24) !important;
+  overflow: hidden !important;
+}
+
+.monaco-workbench .part.sidebar .explorer-folders-view > .monaco-list,
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-scrollable-element,
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list-rows {
+  background: transparent !important;
+}
+
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-tree-sticky-container {
+  background: #0C0F14 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+
+/* Hide chevron arrows so folder open/closed icons carry hierarchy cleanly */
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-tl-twistie:not(.force-twistie) {
+  background-image: none !important;
+  width: 0 !important;
+  padding-right: 0 !important;
+  visibility: hidden !important;
+}
+
+/* Architectural 1px vertical trunk + horizontal branch connectors */
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-tl-indent {
+  display: flex !important;
+  left: 15px !important;
+  overflow: visible !important;
+}
+
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-tl-indent > .indent-guide {
+  position: relative !important;
+  flex-shrink: 0 !important;
+  height: 100% !important;
+  border-left: none !important;
+  opacity: 1 !important;
+}
+
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-tl-indent > .indent-guide::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  width: 1px !important;
+  background-color: rgba(255, 255, 255, 0.11) !important;
+  transition: background-color 0.2s ease !important;
+}
+
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-tl-indent > .indent-guide.active::before {
+  background-color: rgba(184, 242, 90, 0.48) !important;
+}
+
+/* Horizontal branch tick connecting parent vertical trunk to child pill edge */
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-tl-indent > .indent-guide:last-child::after {
+  content: "" !important;
+  position: absolute !important;
+  left: 0 !important;
+  top: 50% !important;
+  width: calc(100% - 7px) !important;
+  height: 1px !important;
+  background-color: rgba(255, 255, 255, 0.11) !important;
+  transition: background-color 0.2s ease !important;
+}
+
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-tl-indent > .indent-guide.active:last-child::after {
+  background-color: rgba(184, 242, 90, 0.48) !important;
+}
+
+/* Crisp L-connector on last leaf sibling (no dangling vertical tail) */
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list-row[data-matcha-last="1"]:not([aria-expanded="true"]) .monaco-tl-indent > .indent-guide:last-child::before {
+  bottom: 50% !important;
+}
+
+/* Highlight horizontal branch on hover / active selection */
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list-row:hover .monaco-tl-indent > .indent-guide:last-child::after,
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list-row.selected .monaco-tl-indent > .indent-guide:last-child::after,
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list-row.focused .monaco-tl-indent > .indent-guide:last-child::after {
+  background-color: rgba(184, 242, 90, 0.72) !important;
+}
+
+/* Keep outer list row transparent so pill highlight stays cleanly to the right of tree lines */
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list .monaco-list-rows > .monaco-list-row:not(.drop-target),
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list .monaco-list-rows > .monaco-list-row:not(.drop-target):hover,
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list .monaco-list-rows > .monaco-list-row:not(.drop-target).selected,
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list .monaco-list-rows > .monaco-list-row:not(.drop-target).focused,
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list:focus .monaco-list-rows > .monaco-list-row:not(.drop-target).selected,
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list:focus .monaco-list-rows > .monaco-list-row:not(.drop-target).focused {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* Rounded item pill (.tree-label / .file-item adaptation) */
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list-rows > .monaco-list-row > .monaco-tl-row > .monaco-tl-contents {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: calc(100% - 2px) !important;
+  margin: 1px 4px 1px 0 !important;
+  padding: 0 8px 0 6px !important;
+  border-radius: 6px !important;
+  display: flex !important;
+  align-items: center !important;
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease,
+    color 0.2s ease !important;
+}
+
+.monaco-workbench .part.sidebar .explorer-folders-view .explorer-item {
+  height: 100% !important;
+  line-height: normal !important;
+  align-items: center !important;
+}
+
+.monaco-workbench .part.sidebar .explorer-folders-view .explorer-item.monaco-icon-label::before {
+  height: 100% !important;
+  padding-right: 7px !important;
+}
+
+/* Open folder label emphasis (mirrors .tree-toggle:checked ~ .tree-label) */
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list-rows > .monaco-list-row[aria-expanded="true"] .explorer-item:not(.monaco-decoration-itemColor) .label-name {
+  color: #EEF2F7 !important;
+  font-weight: 500 !important;
+}
+
+/* Hover pill */
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list-rows > .monaco-list-row:hover > .monaco-tl-row > .monaco-tl-contents {
+  background-color: rgba(184, 242, 90, 0.08) !important;
+  box-shadow: inset 0 0 0 1px rgba(184, 242, 90, 0.16) !important;
+}
+
+/* Selected / focused pill (.is-selected adaptation) */
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list-rows > .monaco-list-row.selected > .monaco-tl-row > .monaco-tl-contents,
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list-rows > .monaco-list-row.focused > .monaco-tl-row > .monaco-tl-contents {
+  background-color: rgba(184, 242, 90, 0.13) !important;
+  box-shadow: inset 0 0 0 1px rgba(184, 242, 90, 0.28) !important;
+}
+
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list-rows > .monaco-list-row.selected .explorer-item:not(.monaco-decoration-itemColor) .label-name,
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list-rows > .monaco-list-row.focused .explorer-item:not(.monaco-decoration-itemColor) .label-name {
+  color: #E8F8CC !important;
+  font-weight: 500 !important;
+}
+
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list:focus .monaco-list-rows > .monaco-list-row.selected .explorer-item:not(.monaco-decoration-itemColor) .label-name,
+.monaco-workbench .part.sidebar .explorer-folders-view .monaco-list:focus .monaco-list-rows > .monaco-list-row.focused .explorer-item:not(.monaco-decoration-itemColor) .label-name {
+  color: #B8F25A !important;
 }
 
 /* ==========================================================================
@@ -701,21 +832,21 @@
   border-radius: 0 !important;
 }
 
-/* Explorer & Sidebar floating row cards (calm, zero text shift) */
-.monaco-workbench .part.sidebar .monaco-list-row {
+/* Other Sidebar floating row cards (Explorer uses its own tree-pill styling in section 5) */
+.monaco-workbench .part.sidebar .pane-body:not(:has(.explorer-folders-view)) .monaco-list-row {
   border-radius: 7px !important;
   transition:
     background-color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
-.monaco-workbench .part.sidebar .monaco-list-row:hover {
+.monaco-workbench .part.sidebar .pane-body:not(:has(.explorer-folders-view)) .monaco-list-row:hover {
   background-color: rgba(184, 242, 90, 0.08) !important;
   box-shadow: inset 0 0 0 1px rgba(184, 242, 90, 0.18) !important;
 }
 
-.monaco-workbench .part.sidebar .monaco-list-row.selected,
-.monaco-workbench .part.sidebar .monaco-list-row.focused {
+.monaco-workbench .part.sidebar .pane-body:not(:has(.explorer-folders-view)) .monaco-list-row.selected,
+.monaco-workbench .part.sidebar .pane-body:not(:has(.explorer-folders-view)) .monaco-list-row.focused {
   background-color: rgba(184, 242, 90, 0.11) !important;
   box-shadow: inset 0 0 0 1px rgba(184, 242, 90, 0.26) !important;
 }

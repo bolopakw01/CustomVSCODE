@@ -81,6 +81,7 @@ function Patch-HtmlEntrypoint {
     Copy-Item -Path (Join-Path $SrcCustomDir "originkit-text-fx.js") -Destination (Join-Path $TargetDir "originkit-text-fx.js") -Force
     Copy-Item -Path (Join-Path $SrcCustomDir "neon-tab-border.js") -Destination (Join-Path $TargetDir "neon-tab-border.js") -Force
     Copy-Item -Path (Join-Path $SrcCustomDir "globe-chat-bg.js") -Destination (Join-Path $TargetDir "globe-chat-bg.js") -Force
+    Copy-Item -Path (Join-Path $SrcCustomDir "explorer-tree-fx.js") -Destination (Join-Path $TargetDir "explorer-tree-fx.js") -Force
 
     $htmlPath = Join-Path $TargetDir $HtmlFileName
     $bakPath = Join-Path $TargetDir $BackupFileName
@@ -117,6 +118,7 @@ function Patch-HtmlEntrypoint {
         '<script src="./originkit-text-fx.js" defer></script>' + $nl +
         '<script src="./neon-tab-border.js" defer></script>' + $nl +
         '<script src="./globe-chat-bg.js" defer></script>' + $nl +
+        '<script src="./explorer-tree-fx.js" defer></script>' + $nl +
         "<!-- MATCHA-ACID-END -->" + $nl +
         "</head>"
     )
