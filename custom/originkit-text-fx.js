@@ -186,8 +186,8 @@
     if (titleLoopTimer) clearTimeout(titleLoopTimer);
     titleLoopTimer = setTimeout(function () {
       const tb = document.querySelector(".monaco-workbench .part.titlebar");
-      const inactive = tb && tb.classList.contains("inactive");
-      syncTitleElement();
+      const inactive = document.hidden || (typeof document.hasFocus === "function" && !document.hasFocus()) || (tb && tb.classList.contains("inactive"));
+      if (!inactive) syncTitleElement();
       if (!inactive && titleTarget && !titleHoverBusy) {
         runTitleLetterBurst(TITLE_BURST_MS, false, function () {
           scheduleTitleLoop(TITLE_REST_MS);
@@ -355,49 +355,81 @@
   }
 
   /* ========================================================================
-     Observer Wiring (Titlebar + Editor Tabs)
+     Scoped Observer Wiring (Titlebar + Editor Tabs ONLY — never document.body)
      ======================================================================== */
-  let scanScheduled = false;
-  function scheduleScan() {
-    if (scanScheduled) return;
-    scanScheduled = true;
-    requestAnimationFrame(function () {
-      scanScheduled = false;
+  let titleScanTimer = 0;
+  function scheduleTitleScan() {
+    if (titleScanTimer) return;
+    titleScanTimer = setTimeout(function () {
+      titleScanTimer = 0;
       syncTitleElement();
+    }, 120);
+  }
+
+  let tabScanTimer = 0;
+  function scheduleTabScan() {
+    if (tabScanTimer) return;
+    tabScanTimer = setTimeout(function () {
+      tabScanTimer = 0;
       scanTabs(false);
-    });
+    }, 80);
+  }
+
+  let attachedTitlebar = null;
+  let attachedEditor = null;
+
+  function attachScopedObservers() {
+    const tb = document.querySelector(".monaco-workbench .part.titlebar");
+    if (tb && tb !== attachedTitlebar) {
+      attachedTitlebar = tb;
+      syncTitleElement();
+      const tbObs = new MutationObserver(function () {
+        if (titleMutating) return;
+        scheduleTitleScan();
+      });
+      tbObs.observe(tb, { subtree: true, childList: true, characterData: true });
+    }
+
+    const ed = document.querySelector(".monaco-workbench .part.editor");
+    if (ed && ed !== attachedEditor) {
+      attachedEditor = ed;
+      scanTabs(true);
+      const edObs = new MutationObserver(function (mutations) {
+        for (let i = 0; i < mutations.length; i++) {
+          const t = mutations[i].target;
+          const el = t && t.nodeType === 1 ? t : t && t.parentElement;
+          if (!el) continue;
+          if (el.closest && el.closest(".tabs-container")) {
+            const st = tabRunning.get(el.closest(".label-name"));
+            if (st && st.mutating) continue;
+            scheduleTabScan();
+            return;
+          }
+          if (el.classList && (el.classList.contains("editor-group-container") || el.classList.contains("title"))) {
+            scheduleTabScan();
+            return;
+          }
+        }
+      });
+      // childList only (NO characterData) so editor typing never triggers this observer
+      edObs.observe(ed, { subtree: true, childList: true });
+    }
+
+    return Boolean(attachedTitlebar && attachedEditor);
   }
 
   function init() {
     if (!document.body) return;
-    syncTitleElement();
-    scanTabs(true);
-
-    // Run one initial titlebar burst shortly after startup, then rest 10s between loops
-    scheduleTitleLoop(1200);
-
-    const obs = new MutationObserver(function (mutations) {
-      if (titleMutating) return;
-      for (let i = 0; i < mutations.length; i++) {
-        const t = mutations[i].target;
-        const el = t && t.nodeType === 1 ? t : t && t.parentElement;
-        if (el) {
-          const st = tabRunning.get(el.closest ? el.closest(".label-name") : null);
-          if (st && st.mutating) return;
-        }
-      }
-      scheduleScan();
-    });
-
-    obs.observe(document.body, {
-      subtree: true,
-      childList: true,
-      characterData: true,
-    });
+    scheduleTitleLoop(1800);
+    if (!attachScopedObservers()) {
+      const bootTimer = setInterval(function () {
+        if (attachScopedObservers()) clearInterval(bootTimer);
+      }, 600);
+    }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    document.addEventListener("DOMContentLoaded", init, { once: true });
   } else {
     init();
   }

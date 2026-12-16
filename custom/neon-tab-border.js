@@ -1,4 +1,4 @@
-/* Glow Border — Originkit (Vanilla JS port for Matcha Acid active editor tabs) */
+/* Glow Border — Originkit (Zero-rAF Web Animations API port for Matcha Acid active editor tabs) */
 (function () {
   "use strict";
 
@@ -59,57 +59,37 @@
   }
 
   const GRADIENT = buildGradient();
+  const CYCLE_MS = Math.round((360 / Math.max(1, CFG.speed * 3.6)) * 1000);
+  const FLIP = CFG.direction === "clockwise" ? 1 : -1;
   const mounted = new Map();
   const reduceMotion =
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  let rafId = 0;
-  let lastNow = 0;
+  let windowFocused = typeof document.hasFocus === "function" ? document.hasFocus() : true;
+
+  function updatePlayState() {
+    const shouldRun = !reduceMotion && !document.hidden && windowFocused;
+    mounted.forEach(function (st) {
+      if (!st.anim) return;
+      if (shouldRun) {
+        if (st.anim.playState === "paused") st.anim.play();
+      } else {
+        if (st.anim.playState === "running") st.anim.pause();
+      }
+    });
+  }
 
   function sizeLayer(st, w, h) {
     const fw = w > 0 ? w : 120;
     const fh = h > 0 ? h : 28;
     const size = Math.ceil(Math.hypot(fw, fh)) + 24;
+    if (st.size === size) return;
+    st.size = size;
     st.layer.style.width = size + "px";
     st.layer.style.height = size + "px";
     st.layer.style.top = "calc(50% - " + size / 2 + "px)";
     st.layer.style.left = "calc(50% - " + size / 2 + "px)";
-  }
-
-  function tick(now) {
-    if (mounted.size === 0) {
-      rafId = 0;
-      return;
-    }
-    rafId = requestAnimationFrame(tick);
-    if (document.hidden || reduceMotion) {
-      lastNow = now;
-      return;
-    }
-
-    const dt = lastNow ? Math.min(0.05, Math.max(0, (now - lastNow) / 1000)) : 0;
-    lastNow = now;
-
-    const flip = CFG.direction === "clockwise" ? 1 : -1;
-
-    mounted.forEach(function (st, tab) {
-      if (!tab.isConnected || !tab.classList.contains("active")) {
-        unmountTab(tab);
-        return;
-      }
-
-      st.boost += (st.boostTarget - st.boost) * (1 - Math.exp(-dt / 0.12));
-      st.rotation = (st.rotation + CFG.speed * 3.6 * st.boost * dt) % 360;
-      st.layer.style.transform = "scaleX(" + flip + ") rotate(" + st.rotation.toFixed(2) + "deg)";
-    });
-  }
-
-  function ensureLoop() {
-    if (!rafId && mounted.size > 0) {
-      lastNow = performance.now();
-      rafId = requestAnimationFrame(tick);
-    }
   }
 
   function mountTab(tab) {
@@ -130,12 +110,28 @@
     host.appendChild(layer);
     tab.appendChild(host);
 
+    // Run rotation 100% on GPU compositor thread via Web Animations API (0 JS rAF overhead)
+    let anim = null;
+    if (!reduceMotion && typeof layer.animate === "function") {
+      anim = layer.animate(
+        [
+          { transform: "scaleX(" + FLIP + ") rotate(0deg)" },
+          { transform: "scaleX(" + FLIP + ") rotate(360deg)" },
+        ],
+        {
+          duration: CYCLE_MS,
+          iterations: Infinity,
+          easing: "linear",
+        }
+      );
+      if (document.hidden || !windowFocused) anim.pause();
+    }
+
     const state = {
       host: host,
       layer: layer,
-      boost: 1,
-      boostTarget: 1,
-      rotation: 0,
+      anim: anim,
+      size: 0,
       ro: null,
       onEnter: null,
       onLeave: null,
@@ -144,10 +140,10 @@
     sizeLayer(state, tab.clientWidth || tab.offsetWidth, tab.clientHeight || tab.offsetHeight);
 
     state.onEnter = function () {
-      state.boostTarget = CFG.hoverMultiplier;
+      if (state.anim) state.anim.playbackRate = CFG.hoverMultiplier;
     };
     state.onLeave = function () {
-      state.boostTarget = 1;
+      if (state.anim) state.anim.playbackRate = 1;
     };
     tab.addEventListener("pointerenter", state.onEnter, { passive: true });
     tab.addEventListener("pointerleave", state.onLeave, { passive: true });
@@ -162,12 +158,12 @@
     }
 
     mounted.set(tab, state);
-    ensureLoop();
   }
 
   function unmountTab(tab) {
     const st = mounted.get(tab);
     if (!st) return;
+    if (st.anim) st.anim.cancel();
     if (st.ro) st.ro.disconnect();
     if (st.onEnter) tab.removeEventListener("pointerenter", st.onEnter);
     if (st.onLeave) tab.removeEventListener("pointerleave", st.onLeave);
@@ -190,30 +186,64 @@
     });
   }
 
-  let syncScheduled = false;
+  let syncTimer = 0;
   function scheduleSync() {
-    if (syncScheduled) return;
-    syncScheduled = true;
-    requestAnimationFrame(function () {
-      syncScheduled = false;
+    if (syncTimer) return;
+    syncTimer = setTimeout(function () {
+      syncTimer = 0;
       syncActiveTabs();
-    });
+    }, 60);
   }
 
-  function init() {
-    if (!document.body) return;
-    syncActiveTabs();
-    const obs = new MutationObserver(scheduleSync);
-    obs.observe(document.body, {
+  let editorRoot = null;
+  let editorObs = null;
+
+  function attachEditorObserver() {
+    const ed = document.querySelector(".monaco-workbench .part.editor");
+    if (!ed || ed === editorRoot) return !!editorRoot;
+    if (editorObs) editorObs.disconnect();
+    editorRoot = ed;
+    editorObs = new MutationObserver(function (mutations) {
+      for (let i = 0; i < mutations.length; i++) {
+        const t = mutations[i].target;
+        if (t && t.nodeType === 1) {
+          if (
+            t.classList.contains("tab") ||
+            t.classList.contains("tabs-container") ||
+            t.classList.contains("title") ||
+            t.classList.contains("editor-group-container")
+          ) {
+            scheduleSync();
+            return;
+          }
+        }
+      }
+    });
+    editorObs.observe(editorRoot, {
       subtree: true,
       childList: true,
       attributes: true,
       attributeFilter: ["class"],
     });
+    syncActiveTabs();
+    return true;
+  }
+
+  function init() {
+    if (!document.body) return;
+    window.addEventListener("focus", function () { windowFocused = true; updatePlayState(); }, { passive: true });
+    window.addEventListener("blur", function () { windowFocused = false; updatePlayState(); }, { passive: true });
+    document.addEventListener("visibilitychange", updatePlayState, { passive: true });
+
+    if (!attachEditorObserver()) {
+      const bootTimer = setInterval(function () {
+        if (attachEditorObserver()) clearInterval(bootTimer);
+      }, 600);
+    }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    document.addEventListener("DOMContentLoaded", init, { once: true });
   } else {
     init();
   }

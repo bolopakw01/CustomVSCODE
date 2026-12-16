@@ -778,17 +778,57 @@
     }
 
     let W = 0, H = 0, dpr = 1;
+    let cachedBgFill = "rgba(19,21,25,1)";
+    let cachedVigGrad = null;
+    let isVisible = true;
+    let isFocused = typeof document.hasFocus === "function" ? document.hasFocus() : true;
+    const IDLE_FRAME_MS = 1000 / 30;
+    let lastDraw = 0;
+
+    function rebuildCache() {
+      const cs = getComputedStyle(container);
+      const bg = parseColor(cs.backgroundColor) || [19, 21, 25, 1];
+      cachedBgFill = bg[3] > 0 ? "rgba(" + bg[0] + "," + bg[1] + "," + bg[2] + "," + bg[3] + ")" : "";
+      const cw = canvas.width, ch = canvas.height;
+      const vig = clamp(ADV.vignette, 0, 100) / 100;
+      if (vig > 0 && cw > 1 && ch > 1) {
+        const gr = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.22, cw / 2, ch / 2, Math.hypot(cw, ch) / 2);
+        gr.addColorStop(0, "rgba(0,0,0,0)");
+        gr.addColorStop(1, "rgba(0,0,0," + vig + ")");
+        cachedVigGrad = gr;
+      } else {
+        cachedVigGrad = null;
+      }
+    }
+
     function resize() {
       W = container.clientWidth || container.offsetWidth || 0;
       H = container.clientHeight || container.offsetHeight || 0;
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(1.5, window.devicePixelRatio || 1);
       canvas.width = Math.max(1, Math.round(W * dpr));
       canvas.height = Math.max(1, Math.round(H * dpr));
+      rebuildCache();
     }
     resize();
 
     const ro = new ResizeObserver(resize);
     ro.observe(container);
+
+    let io = null;
+    if (typeof IntersectionObserver !== "undefined") {
+      io = new IntersectionObserver(function (entries) {
+        isVisible = Boolean(entries[0] && entries[0].isIntersecting);
+        if (isVisible) ensureRun();
+      }, { threshold: 0.01 });
+      io.observe(container);
+    }
+
+    function onFocus() { isFocused = true; ensureRun(); }
+    function onBlur() { isFocused = false; }
+    function onVis() { if (!document.hidden) ensureRun(); }
+    window.addEventListener("focus", onFocus, { passive: true });
+    window.addEventListener("blur", onBlur, { passive: true });
+    document.addEventListener("visibilitychange", onVis, { passive: true });
 
     const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ptr = { x: 0, y: 0, inside: false, down: false };
@@ -822,13 +862,30 @@
     let raf = 0;
     let disposed = false;
 
+    function ensureRun() {
+      if (!disposed && !raf && isVisible && isFocused && !document.hidden) {
+        last = -1;
+        lastDraw = 0;
+        raf = requestAnimationFrame(loop);
+      }
+    }
+
     function loop(now) {
-      if (disposed) return;
+      if (disposed || !isVisible || !isFocused || document.hidden) {
+        raf = 0;
+        last = -1;
+        return;
+      }
       raf = requestAnimationFrame(loop);
+
+      if (!ptr.inside && !ptr.down && lastDraw && now - lastDraw < IDLE_FRAME_MS) {
+        return;
+      }
 
       let dt = last < 0 ? 0 : (now - last) / 1000;
       last = now;
-      if (dt > 0.05) dt = 0.05;
+      lastDraw = now;
+      if (dt > 0.08) dt = 0.08;
       if (W < 2 || H < 2) return;
 
       const sp = reduce ? 0 : clamp(PROPS.speed, 0, 100) / 50;
@@ -894,10 +951,8 @@
       ctx.globalCompositeOperation = "source-over";
       ctx.clearRect(0, 0, cw, ch);
 
-      const cs = getComputedStyle(container);
-      const bg = parseColor(cs.backgroundColor) || [19, 21, 25, 1];
-      if (bg[3] > 0) {
-        ctx.fillStyle = "rgba(" + bg[0] + "," + bg[1] + "," + bg[2] + "," + bg[3] + ")";
+      if (cachedBgFill) {
+        ctx.fillStyle = cachedBgFill;
         ctx.fillRect(0, 0, cw, ch);
       }
 
@@ -970,22 +1025,22 @@
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 1;
-      const vig = clamp(ADV.vignette, 0, 100) / 100;
-      if (vig > 0) {
-        const gr = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.22, cw / 2, ch / 2, Math.hypot(cw, ch) / 2);
-        gr.addColorStop(0, "rgba(0,0,0,0)");
-        gr.addColorStop(1, "rgba(0,0,0," + vig + ")");
-        ctx.fillStyle = gr;
+      if (cachedVigGrad) {
+        ctx.fillStyle = cachedVigGrad;
         ctx.fillRect(0, 0, cw, ch);
       }
     }
 
-    raf = requestAnimationFrame(loop);
+    ensureRun();
 
     instances.set(container, function destroy() {
       disposed = true;
-      cancelAnimationFrame(raf);
+      if (raf) cancelAnimationFrame(raf);
       ro.disconnect();
+      if (io) io.disconnect();
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("blur", onBlur);
+      document.removeEventListener("visibilitychange", onVis);
       container.removeEventListener("pointermove", onMove);
       container.removeEventListener("pointerenter", onEnter);
       container.removeEventListener("pointerleave", onLeave);
@@ -1011,20 +1066,53 @@
     }
   }
 
-  function init() {
-    if (!document.body) return;
-    syncEmptyGroups();
-    const obs = new MutationObserver(syncEmptyGroups);
-    obs.observe(document.body, {
+  let syncTimer = 0;
+  function scheduleSync() {
+    if (syncTimer) return;
+    syncTimer = setTimeout(function () {
+      syncTimer = 0;
+      syncEmptyGroups();
+    }, 150);
+  }
+
+  let editorRoot = null;
+  let editorObs = null;
+
+  function attachEditorObserver() {
+    const ed = document.querySelector(".monaco-workbench .part.editor");
+    if (!ed || ed === editorRoot) return Boolean(editorRoot);
+    if (editorObs) editorObs.disconnect();
+    editorRoot = ed;
+    editorObs = new MutationObserver(function (mutations) {
+      for (let i = 0; i < mutations.length; i++) {
+        const t = mutations[i].target;
+        if (t && t.nodeType === 1 && (t.classList.contains("editor-group-container") || t.classList.contains("split-view-container"))) {
+          scheduleSync();
+          return;
+        }
+      }
+    });
+    editorObs.observe(editorRoot, {
       subtree: true,
       childList: true,
       attributes: true,
       attributeFilter: ["class"],
     });
+    syncEmptyGroups();
+    return true;
+  }
+
+  function init() {
+    if (!document.body) return;
+    if (!attachEditorObserver()) {
+      const bootTimer = setInterval(function () {
+        if (attachEditorObserver()) clearInterval(bootTimer);
+      }, 600);
+    }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    document.addEventListener("DOMContentLoaded", init, { once: true });
   } else {
     init();
   }

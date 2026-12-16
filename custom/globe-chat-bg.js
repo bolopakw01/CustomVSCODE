@@ -272,9 +272,12 @@
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  function drawPolyline(ctx, pts, sinY, cosY, sinX, cosX, cx, cy, R, camDist) {
+  // Reusable buffers to eliminate per-frame array allocations (GC pressure)
+  const backPts = [];
+  const frontBuckets = [[], [], [], []];
+
+  function appendPolylinePath(ctx, pts, sinY, cosY, sinX, cosX, cx, cy, R, camDist) {
     let penDown = false;
-    ctx.beginPath();
     for (let i = 0; i < pts.length; i++) {
       const v = pts[i];
       const rx = v[0] * cosY + v[2] * sinY;
@@ -296,7 +299,6 @@
         penDown = false;
       }
     }
-    ctx.stroke();
   }
 
   function getGlobeGeometry(st) {
@@ -308,27 +310,40 @@
     return { cx: cx, cy: cy, R: R, camDist: camDist, projRimR: projRimR };
   }
 
+  function rebuildCachedGradients(st) {
+    const g = getGlobeGeometry(st);
+    st.geom = g;
+    const h1 = st.ctx.createRadialGradient(g.cx, g.cy, g.projRimR * 0.62, g.cx, g.cy, g.projRimR * 1.26);
+    h1.addColorStop(0, CFG.rimGlow);
+    h1.addColorStop(1, "rgba(0, 0, 0, 0)");
+    st.haloNormal = h1;
+
+    const h2 = st.ctx.createRadialGradient(g.cx, g.cy, g.projRimR * 0.62, g.cx, g.cy, g.projRimR * 1.38);
+    h2.addColorStop(0, CFG.rimHoverGlow);
+    h2.addColorStop(1, "rgba(0, 0, 0, 0)");
+    st.haloHover = h2;
+  }
+
   function renderInstance(st) {
     const ctx = st.ctx;
     const W = st.w;
     const H = st.h;
     if (W < 40 || H < 40) return;
+    if (!st.geom) rebuildCachedGradients(st);
 
     const dpr = st.dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    const g = getGlobeGeometry(st);
+    const g = st.geom;
     const cx = g.cx, cy = g.cy, R = g.R, camDist = g.camDist, projRimR = g.projRimR;
-    const hi = st.hoverGlow; // 0..1 smooth hover/drag glow factor
+    const hi = st.hoverGlow;
 
-    // Soft ambient Matcha halo behind globe
-    const halo = ctx.createRadialGradient(cx, cy, projRimR * 0.62, cx, cy, projRimR * (1.26 + hi * 0.12));
-    halo.addColorStop(0, hi > 0.3 ? CFG.rimHoverGlow : CFG.rimGlow);
-    halo.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = halo;
+    // Soft ambient Matcha halo behind globe (cached gradient)
+    const haloR = projRimR * (hi > 0.3 ? 1.38 : 1.26);
+    ctx.fillStyle = hi > 0.3 ? st.haloHover : st.haloNormal;
     ctx.beginPath();
-    ctx.arc(cx, cy, projRimR * (1.26 + hi * 0.12), 0, Math.PI * 2);
+    ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
     ctx.fill();
 
     // Translucent obsidian ocean sphere
@@ -344,79 +359,79 @@
     const sinX = Math.sin(rotX);
     const cosX = Math.cos(rotX);
 
-    // Subtle graticule grid
+    // Batched graticule grid (1 stroke call total)
     if (CFG.showGrid) {
       ctx.strokeStyle = CFG.gridColor;
       ctx.lineWidth = 0.75;
+      ctx.beginPath();
       const gLines = sharedWorld.graticule;
       for (let i = 0; i < gLines.length; i++) {
-        drawPolyline(ctx, gLines[i], sinY, cosY, sinX, cosX, cx, cy, R, camDist);
+        appendPolylinePath(ctx, gLines[i], sinY, cosY, sinX, cosX, cx, cy, R, camDist);
       }
+      ctx.stroke();
     }
 
-    // Continent outlines
+    // Batched continent outlines (1 stroke call total)
     if (CFG.showOutline && sharedWorld.outlines.length > 0) {
       ctx.strokeStyle = CFG.outlineColor;
       ctx.lineWidth = 0.85;
+      ctx.beginPath();
       const oLines = sharedWorld.outlines;
       for (let i = 0; i < oLines.length; i++) {
-        drawPolyline(ctx, oLines[i], sinY, cosY, sinX, cosX, cx, cy, R, camDist);
+        appendPolylinePath(ctx, oLines[i], sinY, cosY, sinX, cosX, cx, cy, R, camDist);
       }
+      ctx.stroke();
     }
 
-    // Dotted continents (back hemisphere ghost + front hemisphere depth-shaded)
+    // Single-pass dot projection (zero GC allocations + fast fillRect)
     const dots = sharedWorld.dots;
     const dr = CFG.dotRgb[0], dg = CFG.dotRgb[1], db = CFG.dotRgb[2];
     const baseDotR = Math.max(0.85, (R / 150) * CFG.dotSize);
 
-    ctx.fillStyle = "rgba(" + dr + "," + dg + "," + db + "," + CFG.backDotAlpha + ")";
-    ctx.beginPath();
-    for (let i = 0; i < dots.length; i++) {
-      const v = dots[i];
-      const rx = v[0] * cosY + v[2] * sinY;
-      const rz1 = -v[0] * sinY + v[2] * cosY;
-      const ry = v[1] * cosX - rz1 * sinX;
-      const rz = v[1] * sinX + rz1 * cosX;
-      if (rz <= 0) {
-        const p = camDist / (camDist - rz);
-        const sx = cx + rx * R * p;
-        const sy = cy - ry * R * p;
-        ctx.moveTo(sx + baseDotR * 0.65, sy);
-        ctx.arc(sx, sy, baseDotR * 0.65, 0, Math.PI * 2);
-      }
-    }
-    ctx.fill();
+    backPts.length = 0;
+    frontBuckets[0].length = 0;
+    frontBuckets[1].length = 0;
+    frontBuckets[2].length = 0;
+    frontBuckets[3].length = 0;
 
-    const buckets = [[], [], [], []];
     for (let i = 0; i < dots.length; i++) {
       const v = dots[i];
       const rx = v[0] * cosY + v[2] * sinY;
       const rz1 = -v[0] * sinY + v[2] * cosY;
       const ry = v[1] * cosX - rz1 * sinX;
       const rz = v[1] * sinX + rz1 * cosX;
-      if (rz > 0) {
-        const p = camDist / (camDist - rz);
-        const sx = cx + rx * R * p;
-        const sy = cy - ry * R * p;
-        const b = Math.min(3, Math.floor(rz * 4));
-        buckets[b].push(sx, sy);
+      const p = camDist / (camDist - rz);
+      const sx = cx + rx * R * p;
+      const sy = cy - ry * R * p;
+      if (rz <= 0) {
+        backPts.push(sx, sy);
+      } else {
+        const b = rz >= 0.75 ? 3 : (rz * 4) | 0;
+        frontBuckets[b].push(sx, sy);
       }
     }
+
+    if (backPts.length > 0) {
+      const br = baseDotR * 0.65;
+      const bd = br * 2;
+      ctx.fillStyle = "rgba(" + dr + "," + dg + "," + db + "," + CFG.backDotAlpha + ")";
+      for (let j = 0; j < backPts.length; j += 2) {
+        ctx.fillRect(backPts[j] - br, backPts[j + 1] - br, bd, bd);
+      }
+    }
+
     const alphaBoost = hi * 0.14;
     for (let b = 0; b < 4; b++) {
-      const list = buckets[b];
+      const list = frontBuckets[b];
       if (list.length === 0) continue;
       const t = (b + 0.6) / 4;
       const alpha = Math.min(0.82, CFG.dotMinAlpha + (CFG.dotMaxAlpha - CFG.dotMinAlpha) * t + alphaBoost * t);
       const rad = baseDotR * (0.75 + 0.35 * t);
+      const diam = rad * 2;
       ctx.fillStyle = "rgba(" + dr + "," + dg + "," + db + "," + alpha.toFixed(3) + ")";
-      ctx.beginPath();
       for (let j = 0; j < list.length; j += 2) {
-        const sx = list[j], sy = list[j + 1];
-        ctx.moveTo(sx + rad, sy);
-        ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+        ctx.fillRect(list[j] - rad, list[j + 1] - rad, diam, diam);
       }
-      ctx.fill();
     }
 
     // Crisp outer rim stroke (brightens smoothly on hover/drag)
@@ -427,22 +442,43 @@
     ctx.stroke();
   }
 
+  const IDLE_FRAME_MS = 1000 / 24; // 24fps ambient spin, ramps to 60fps on drag/hover
   let rafId = 0;
   let lastNow = 0;
+  let lastDrawNow = 0;
+  let windowFocused = typeof document.hasFocus === "function" ? document.hasFocus() : true;
+
+  function hasActiveVisibleInstance() {
+    let active = false;
+    mounted.forEach(function (st) {
+      if (st.visible && st.w >= 40 && st.h >= 40) active = true;
+    });
+    return active;
+  }
 
   function tick(now) {
-    if (mounted.size === 0) {
+    if (mounted.size === 0 || document.hidden || !windowFocused || !hasActiveVisibleInstance()) {
       rafId = 0;
+      lastNow = 0;
       return;
     }
     rafId = requestAnimationFrame(tick);
-    if (document.hidden) {
-      lastNow = now;
+
+    // Check if any instance needs interactive 60fps
+    let interactive = false;
+    mounted.forEach(function (st) {
+      if (st.isDragging || st.hoverSphere || Math.abs(st.velY) > 0.0005 || Math.abs(st.velX) > 0.0005) {
+        interactive = true;
+      }
+    });
+
+    if (!interactive && lastDrawNow && now - lastDrawNow < IDLE_FRAME_MS) {
       return;
     }
 
-    const dt = lastNow ? Math.min(0.05, Math.max(0, (now - lastNow) / 1000)) : 0;
+    const dt = lastNow ? Math.min(0.08, Math.max(0, (now - lastNow) / 1000)) : 0;
     lastNow = now;
+    lastDrawNow = now;
 
     const dir = CFG.direction === "left" ? -1 : 1;
     const baseRadPerSec = (Math.max(0, Math.min(10, CFG.speed)) / 10) * 0.55;
@@ -453,17 +489,11 @@
         unmountContainer(container);
         return;
       }
+      if (!st.visible || st.w < 40 || st.h < 40) return;
 
-      // Self-heal if VS Code cleared or reordered container children
-      if (!st.canvas.isConnected || st.canvas.parentNode !== container) {
+      // Self-heal only if canvas was detached
+      if (st.canvas.parentNode !== container) {
         container.insertBefore(st.canvas, container.firstChild);
-      }
-
-      // Self-heal if dimensions changed without ResizeObserver firing
-      const cw = Math.round(container.clientWidth || container.offsetWidth || 0);
-      const ch = Math.round(container.clientHeight || container.offsetHeight || 0);
-      if (cw > 0 && ch > 0 && (cw !== st.w || ch !== st.h)) {
-        st.resize();
       }
 
       if (!st.isDragging) {
@@ -488,7 +518,6 @@
       st.rotX += (st.targetRotX - st.rotX) * lf;
       st.rotX = Math.max(-1.45, Math.min(1.45, st.rotX));
 
-      // Gentle magnetic tilt toward pointer when hovering chat panel
       const pRate = 1 - Math.exp(-dt / 0.18);
       st.parallaxY += (st.targetParallaxY - st.parallaxY) * pRate;
       st.parallaxX += (st.targetParallaxX - st.parallaxX) * pRate;
@@ -501,8 +530,9 @@
   }
 
   function ensureLoop() {
-    if (!rafId && mounted.size > 0) {
+    if (!rafId && mounted.size > 0 && !document.hidden && windowFocused && hasActiveVisibleInstance()) {
       lastNow = performance.now();
+      lastDrawNow = 0;
       rafId = requestAnimationFrame(tick);
     }
   }
@@ -540,6 +570,10 @@
       w: 0,
       h: 0,
       dpr: 1,
+      visible: true,
+      geom: null,
+      haloNormal: null,
+      haloHover: null,
       rotY: initY,
       rotX: initX,
       targetRotY: initY,
@@ -556,6 +590,7 @@
       lastX: 0,
       lastY: 0,
       ro: null,
+      io: null,
       resize: null,
       onPointerMove: null,
       onPointerLeave: null,
@@ -567,14 +602,18 @@
     st.resize = function () {
       const nw = Math.round(container.clientWidth || container.offsetWidth || 0);
       const nh = Math.round(container.clientHeight || container.offsetHeight || 0);
-      const ndpr = Math.min(2, window.devicePixelRatio || 1);
+      const ndpr = Math.min(1.5, window.devicePixelRatio || 1);
       if (nw === st.w && nh === st.h && ndpr === st.dpr) return;
       st.w = nw;
       st.h = nh;
       st.dpr = ndpr;
       canvas.width = Math.max(1, Math.round(st.w * st.dpr));
       canvas.height = Math.max(1, Math.round(st.h * st.dpr));
-      renderInstance(st);
+      if (st.w >= 40 && st.h >= 40) {
+        rebuildCachedGradients(st);
+        renderInstance(st);
+        ensureLoop();
+      }
     };
     st.resize();
 
@@ -582,6 +621,15 @@
       const ro = new ResizeObserver(st.resize);
       ro.observe(container);
       st.ro = ro;
+    }
+
+    if (typeof IntersectionObserver !== "undefined") {
+      const io = new IntersectionObserver(function (entries) {
+        st.visible = Boolean(entries[0] && entries[0].isIntersecting);
+        if (st.visible) ensureLoop();
+      }, { threshold: 0.01 });
+      io.observe(container);
+      st.io = io;
     }
 
     st.onPointerMove = function (e) {
@@ -651,6 +699,7 @@
     const st = mounted.get(container);
     if (!st) return;
     if (st.ro) st.ro.disconnect();
+    if (st.io) st.io.disconnect();
     if (st.onPointerMove) container.removeEventListener("pointermove", st.onPointerMove);
     if (st.onPointerLeave) container.removeEventListener("pointerleave", st.onPointerLeave);
     if (st.onPointerDown) container.removeEventListener("pointerdown", st.onPointerDown);
@@ -690,28 +739,49 @@
     });
   }
 
-  let syncScheduled = false;
+  let syncTimer = 0;
   function scheduleSync() {
-    if (syncScheduled) return;
-    syncScheduled = true;
-    requestAnimationFrame(function () {
-      syncScheduled = false;
+    if (syncTimer) return;
+    syncTimer = setTimeout(function () {
+      syncTimer = 0;
       syncChatContainers();
-    });
+    }, 250);
+  }
+
+  let auxObs = null;
+  let auxObservedEl = null;
+
+  function attachScopedObserver() {
+    const aux = document.querySelector(".monaco-workbench .part.auxiliarybar");
+    if (aux && aux !== auxObservedEl) {
+      if (auxObs) auxObs.disconnect();
+      auxObservedEl = aux;
+      auxObs = new MutationObserver(scheduleSync);
+      auxObs.observe(aux, { childList: true, subtree: true });
+      syncChatContainers();
+      return true;
+    }
+    syncChatContainers();
+    return Boolean(auxObservedEl);
   }
 
   function init() {
     if (!document.body) return;
-    syncChatContainers();
-    const obs = new MutationObserver(scheduleSync);
-    obs.observe(document.body, {
-      subtree: true,
-      childList: true,
-    });
+    window.addEventListener("focus", function () { windowFocused = true; ensureLoop(); }, { passive: true });
+    window.addEventListener("blur", function () { windowFocused = false; }, { passive: true });
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) ensureLoop();
+    }, { passive: true });
+
+    if (!attachScopedObserver()) {
+      const bootTimer = setInterval(function () {
+        if (attachScopedObserver()) clearInterval(bootTimer);
+      }, 800);
+    }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    document.addEventListener("DOMContentLoaded", init, { once: true });
   } else {
     init();
   }

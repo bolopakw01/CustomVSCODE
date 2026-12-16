@@ -155,17 +155,12 @@
 
   function init() {
     attachToExplorer();
-    const rootObserver = new MutationObserver(() => {
-      if (!observedRowsEl || !observedRowsEl.isConnected) {
-        attachToExplorer();
-      }
-    });
-    rootObserver.observe(document.body, { childList: true, subtree: true });
+    // Lightweight reconnect check ONLY when Explorer viewlet is closed/switched; zero document.body observer
     setInterval(() => {
       if (!observedRowsEl || !observedRowsEl.isConnected) {
         attachToExplorer();
       }
-    }, 2000);
+    }, 1500);
   }
 
   if (document.readyState === "loading") {
