@@ -45,7 +45,8 @@ function Find-WorkbenchDirs {
         throw "Folder instalasi VS Code (workbench.html) tidak ditemukan. Gunakan parameter -VSCodeInstallDir."
     }
 
-    return @($dirs.ToArray())
+    $ordered = $dirs.ToArray() | Sort-Object { (Get-Item $_).LastWriteTime } -Descending
+    return @($ordered)
 }
 
 function Strip-WorkbenchInjections {
@@ -105,12 +106,16 @@ Write-Host "=== Matcha Acid CustomVSCODE Uninstaller ===" -ForegroundColor Yello
 
 $workbenchDirs = Find-WorkbenchDirs -OverrideDir $VSCodeInstallDir
 foreach ($workbenchDir in $workbenchDirs) {
-    Restore-HtmlEntrypoint -TargetDir $workbenchDir -HtmlFileName "workbench.html" -BackupFileName "workbench.html.bak-matcha-acid"
+    try {
+        Restore-HtmlEntrypoint -TargetDir $workbenchDir -HtmlFileName "workbench.html" -BackupFileName "workbench.html.bak-matcha-acid"
 
-    $vsOutDir = Split-Path -Path (Split-Path -Path (Split-Path -Path $workbenchDir -Parent) -Parent) -Parent
-    $sessionsDir = Join-Path $vsOutDir "sessions\electron-browser"
-    if (Test-Path (Join-Path $sessionsDir "sessions.html")) {
-        Restore-HtmlEntrypoint -TargetDir $sessionsDir -HtmlFileName "sessions.html" -BackupFileName "sessions.html.bak-matcha-acid"
+        $vsOutDir = Split-Path -Path (Split-Path -Path (Split-Path -Path $workbenchDir -Parent) -Parent) -Parent
+        $sessionsDir = Join-Path $vsOutDir "sessions\electron-browser"
+        if (Test-Path (Join-Path $sessionsDir "sessions.html")) {
+            Restore-HtmlEntrypoint -TargetDir $sessionsDir -HtmlFileName "sessions.html" -BackupFileName "sessions.html.bak-matcha-acid"
+        }
+    } catch {
+        Write-Warning "Melewati folder tanpa izin tulis: $workbenchDir ($($_.Exception.Message))"
     }
 }
 

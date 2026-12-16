@@ -47,7 +47,8 @@ function Find-WorkbenchDirs {
         throw "Folder instalasi VS Code (workbench.html) tidak ditemukan. Gunakan parameter -VSCodeInstallDir."
     }
 
-    return @($dirs.ToArray())
+    $ordered = $dirs.ToArray() | Sort-Object { (Get-Item $_).LastWriteTime } -Descending
+    return @($ordered)
 }
 
 function Strip-JsonComments {
@@ -204,17 +205,26 @@ Write-Host "[1/3] Theme & Icon Theme terpasang ke $dstThemeDir" -ForegroundColor
 
 # 2. Copy CSS/JS & patch SEMUA folder workbench.html (+ sessions.html bila ada) secara standalone
 $workbenchDirs = Find-WorkbenchDirs -OverrideDir $VSCodeInstallDir
+$patchedCount = 0
 foreach ($workbenchDir in $workbenchDirs) {
-    Patch-HtmlEntrypoint -TargetDir $workbenchDir -HtmlFileName "workbench.html" -BackupFileName "workbench.html.bak-matcha-acid" -SrcCustomDir $srcCustomDir
+    try {
+        Patch-HtmlEntrypoint -TargetDir $workbenchDir -HtmlFileName "workbench.html" -BackupFileName "workbench.html.bak-matcha-acid" -SrcCustomDir $srcCustomDir
 
-    $vsOutDir = Split-Path -Path (Split-Path -Path (Split-Path -Path $workbenchDir -Parent) -Parent) -Parent
-    $sessionsDir = Join-Path $vsOutDir "sessions\electron-browser"
-    if (Test-Path (Join-Path $sessionsDir "sessions.html")) {
-        Patch-HtmlEntrypoint -TargetDir $sessionsDir -HtmlFileName "sessions.html" -BackupFileName "sessions.html.bak-matcha-acid" -SrcCustomDir $srcCustomDir
-        Write-Host "[2/3] CSS & JS standalone terpasang di $workbenchDir dan $sessionsDir" -ForegroundColor Cyan
-    } else {
-        Write-Host "[2/3] CSS & JS standalone terpasang di $workbenchDir" -ForegroundColor Cyan
+        $vsOutDir = Split-Path -Path (Split-Path -Path (Split-Path -Path $workbenchDir -Parent) -Parent) -Parent
+        $sessionsDir = Join-Path $vsOutDir "sessions\electron-browser"
+        if (Test-Path (Join-Path $sessionsDir "sessions.html")) {
+            Patch-HtmlEntrypoint -TargetDir $sessionsDir -HtmlFileName "sessions.html" -BackupFileName "sessions.html.bak-matcha-acid" -SrcCustomDir $srcCustomDir
+            Write-Host "[2/3] CSS & JS standalone terpasang di $workbenchDir dan $sessionsDir" -ForegroundColor Cyan
+        } else {
+            Write-Host "[2/3] CSS & JS standalone terpasang di $workbenchDir" -ForegroundColor Cyan
+        }
+        $patchedCount++
+    } catch {
+        Write-Warning "Melewati folder tanpa izin tulis: $workbenchDir ($($_.Exception.Message))"
     }
+}
+if ($patchedCount -eq 0) {
+    throw "Gagal mem-patch semua folder VS Code (izin ditolak). Jalankan PowerShell sebagai Administrator bila VS Code diinstal mode System/Admin."
 }
 
 # Bersihkan sisa CSS lama di Code\User bila ada
