@@ -733,75 +733,154 @@
   background-color: #1F242E !important;
 }
 
-/* Bottom panel tabs (Problems, Output, Debug Console, Terminal, Ports, Playwright, Comments) */
-.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .actions-container {
-  gap: 4px !important;
-  align-items: center !important;
+/* Bottom panel tabs — Archival Book/Folder Tab theme + Uiverse TISEPSE (btn2) hover reveal */
+.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) {
+  border-bottom: 1px solid rgba(184, 242, 90, 0.16) !important;
 }
 
+.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar,
+.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar {
+  height: 100% !important;
+}
+
+.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .actions-container {
+  gap: 5px !important;
+  height: 100% !important;
+  align-items: flex-end !important;
+  padding-bottom: 0 !important;
+}
+
+/* Base Archive Tab (.btn2 role) */
 .monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item {
   position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 26px !important;
   padding: 0 !important;
+  margin: 0 0 -1px 0 !important;
+  border-radius: 7px 7px 0 0 !important;
+  border: 1.5px solid #B8F25A !important;
+  border-bottom: none !important;
+  background-color: #12151C !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  overflow: visible !important;
+  transition: height 0.22s ease, background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
 }
 
+/* TISEPSE btn2 curtain ::before (covers side vertical borders at rest, peels upward on hover) */
+.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 4px !important;
+  left: -2px !important;
+  width: calc(100% + 4px) !important;
+  height: calc(100% - 4px) !important;
+  background-color: #0D0F13 !important;
+  border-radius: 2px 2px 0 0 !important;
+  transform: scaleY(1) !important;
+  transform-origin: top center !important;
+  transition: transform 0.28s ease-out, height 0.28s ease-out, opacity 0.22s ease !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+
+/* TISEPSE btn2 curtain ::after (covers top horizontal border at rest, collapses horizontally with delay on hover) */
+.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item::after {
+  content: "" !important;
+  position: absolute !important;
+  top: -2px !important;
+  left: 7px !important;
+  width: calc(100% - 14px) !important;
+  height: calc(100% + 2px) !important;
+  background-color: #0D0F13 !important;
+  transform: scaleX(1) !important;
+  transform-origin: center !important;
+  transition: transform 0.28s ease-out, opacity 0.22s ease !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+
+/* Inner archive tab label (.spn2 role — always above the curtain masks) */
 .monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item > .action-label {
-  border-radius: 7px !important;
-  padding: 4px 10px !important;
-  line-height: 18px !important;
-  height: 26px !important;
+  position: relative !important;
+  z-index: 3 !important;
+  border-radius: 6px 6px 0 0 !important;
+  padding: 0 11px !important;
+  line-height: 24px !important;
+  height: 100% !important;
   display: inline-flex !important;
   align-items: center !important;
   box-sizing: border-box !important;
+  letter-spacing: 0.03em !important;
   color: #8D94A3 !important;
   background: transparent !important;
   border: none !important;
-  transition:
-    background-color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    color 0.18s ease,
-    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+  transition: color 0.24s ease !important;
 }
 
-/* Hover state on inactive panel tabs */
+.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item > .badge {
+  position: relative !important;
+  z-index: 3 !important;
+  margin-right: 6px !important;
+}
+
+/* Hover state — TISEPSE 2-step border reveal (::before slides up, ::after collapses horizontally with 0.15s delay) */
+.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item:not(.checked):hover {
+  background-color: #161D15 !important;
+  border-color: #B8F25A !important;
+  box-shadow: 0 -2px 10px rgba(184, 242, 90, 0.14) !important;
+}
+
+.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item:not(.checked):hover::before {
+  transform: translateY(-6px) scaleY(0) !important;
+  height: 0 !important;
+}
+
+.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item:not(.checked):hover::after {
+  transform: scaleX(0) !important;
+  transition-delay: 0.15s !important;
+}
+
 .monaco-workbench.modern-ui-tabs .part.panel > :is(.composite.title, .title, .header-or-footer) > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item:not(.checked):hover > .action-label,
 .monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item:not(.checked):hover > .action-label {
-  background: rgba(184, 242, 90, 0.11) !important;
-  box-shadow: inset 0 0 0 1px rgba(184, 242, 90, 0.28), 0 3px 10px rgba(0, 0, 0, 0.32) !important;
   color: #B8F25A !important;
-  transform: translateY(-0.5px) !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
-/* Active / checked state on bottom panel tabs (beats VS Code 1.151 .modern-ui-tabs specificity) */
+/* Active / Checked Archive Folder Tab — stands taller and fuses seamlessly into the open page (#0D0F13) */
+.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item.checked {
+  height: 29px !important;
+  background: linear-gradient(180deg, #1E281A 0%, #121712 58%, #0D0F13 100%) !important;
+  border-color: #B8F25A !important;
+  box-shadow: inset 0 2px 0 rgba(184, 242, 90, 0.30), 0 -3px 12px rgba(184, 242, 90, 0.16) !important;
+  z-index: 4 !important;
+}
+
+.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item.checked::before,
+.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item.checked::after {
+  opacity: 0 !important;
+  transform: scale(0) !important;
+}
+
 .monaco-workbench.modern-ui-tabs .part.panel > :is(.composite.title, .title, .header-or-footer) > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item.checked > .action-label,
 .monaco-workbench.modern-ui-tabs .part.panel > :is(.composite.title, .title, .header-or-footer) > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item.checked:hover > .action-label,
 .monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item.checked > .action-label,
 .monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item.checked:hover > .action-label {
-  background: linear-gradient(145deg, #1E271A 0%, #151B14 100%) !important;
-  box-shadow: inset 0 0 0 1px rgba(184, 242, 90, 0.50), 0 3px 12px rgba(0, 0, 0, 0.44) !important;
   color: #B8F25A !important;
   font-weight: 600 !important;
-  transform: translateY(0) !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
-/* Replace raw flat top-border indicator with sleek centered Matcha bottom accent pill */
+/* Hide VS Code default top-border active indicator so archive border stays crisp */
 .monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item .active-item-indicator::before {
   border-top-color: transparent !important;
   border-bottom-color: transparent !important;
   display: none !important;
-}
-
-.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item.checked::after {
-  content: "" !important;
-  position: absolute !important;
-  left: 50% !important;
-  bottom: 1px !important;
-  transform: translateX(-50%) !important;
-  width: 20px !important;
-  height: 2px !important;
-  border-radius: 9999px !important;
-  background: #B8F25A !important;
-  box-shadow: 0 0 8px rgba(184, 242, 90, 0.65) !important;
-  pointer-events: none !important;
 }
 
 /* ==========================================================================
