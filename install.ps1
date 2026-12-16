@@ -79,6 +79,7 @@ function Patch-HtmlEntrypoint {
     Copy-Item -Path (Join-Path $SrcCustomDir "mac-window-controls.css") -Destination (Join-Path $TargetDir "mac-window-controls.css") -Force
     Copy-Item -Path (Join-Path $SrcCustomDir "chalkflow-bg.js") -Destination (Join-Path $TargetDir "chalkflow-bg.js") -Force
     Copy-Item -Path (Join-Path $SrcCustomDir "originkit-text-fx.js") -Destination (Join-Path $TargetDir "originkit-text-fx.js") -Force
+    Copy-Item -Path (Join-Path $SrcCustomDir "neon-tab-border.js") -Destination (Join-Path $TargetDir "neon-tab-border.js") -Force
 
     $htmlPath = Join-Path $TargetDir $HtmlFileName
     $bakPath = Join-Path $TargetDir $BackupFileName
@@ -113,6 +114,7 @@ function Patch-HtmlEntrypoint {
         '<link rel="stylesheet" href="./mac-window-controls.css">' + $nl +
         '<script src="./chalkflow-bg.js" defer></script>' + $nl +
         '<script src="./originkit-text-fx.js" defer></script>' + $nl +
+        '<script src="./neon-tab-border.js" defer></script>' + $nl +
         "<!-- MATCHA-ACID-END -->" + $nl +
         "</head>"
     )

@@ -90,7 +90,7 @@ function Restore-HtmlEntrypoint {
         Write-Host "Tag custom CSS/JS dihapus dari $HtmlFileName." -ForegroundColor Cyan
     }
 
-    foreach ($f in @("mac-window-controls.css", "chalkflow-bg.js", "originkit-text-fx.js")) {
+    foreach ($f in @("mac-window-controls.css", "chalkflow-bg.js", "originkit-text-fx.js", "neon-tab-border.js")) {
         $p = Join-Path $TargetDir $f
         if (Test-Path $p) {
             Remove-Item -Path $p -Force
