@@ -498,33 +498,15 @@
   display: none !important;
 }
 
-/* Originkit Neon Border overlay on active editor tab */
+/* Originkit Glow Border overlay on active editor tab */
 .monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.active > .matcha-neon-tab-border {
   position: absolute !important;
   inset: -1px !important;
-  border-radius: 8px !important;
-  pointer-events: none !important;
-  overflow: visible !important;
-  z-index: 3 !important;
-}
-
-.matcha-neon-tab-border .matcha-neon-group,
-.matcha-neon-tab-border .matcha-neon-edge {
-  position: absolute !important;
-  inset: 0 !important;
-  overflow: visible !important;
-  pointer-events: none !important;
-}
-
-.matcha-neon-tab-border .matcha-neon-edge {
-  mix-blend-mode: plus-lighter !important;
-}
-
-.matcha-neon-tab-border .matcha-neon-band,
-.matcha-neon-tab-border .matcha-neon-glow-layer {
-  position: absolute !important;
   box-sizing: border-box !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
   pointer-events: none !important;
+  z-index: 3 !important;
   -webkit-mask-image: linear-gradient(#fff 0 0), linear-gradient(#fff 0 0) !important;
   -webkit-mask-clip: content-box, border-box !important;
   -webkit-mask-composite: xor !important;
@@ -533,12 +515,11 @@
   mask-composite: exclude !important;
 }
 
-.matcha-neon-tab-border .matcha-neon-band {
-  background: var(--arc) !important;
-}
-
-.matcha-neon-tab-border .matcha-neon-glow-layer {
-  mix-blend-mode: plus-lighter !important;
+.matcha-neon-tab-border > .matcha-glow-layer {
+  position: absolute !important;
+  transform-origin: center center !important;
+  will-change: transform !important;
+  pointer-events: none !important;
 }
 
 .monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-actions .action-label.codicon-close,
