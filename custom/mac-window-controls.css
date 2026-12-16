@@ -787,38 +787,22 @@
   background-color: transparent !important;
 }
 
-/* TISEPSE 2-step hover border — Step 1 (::before): left & right vertical Matcha borders rise cleanly */
+/* Hide unused ::before on inactive tabs; ::after draws a clean Matcha underline under the text on hover */
 .monaco-workbench.modern-ui-tabs .part.panel.pane-composite-part > :is(.title, .header-or-footer) > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item:not(.icon):not(.checked)::before,
 .monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item:not(.icon):not(.checked)::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  inset: 0 !important;
-  width: auto !important;
-  height: auto !important;
-  border-left: 1.5px solid #B8F25A !important;
-  border-right: 1.5px solid #B8F25A !important;
-  border-top: none !important;
-  border-bottom: none !important;
-  border-radius: 7px 7px 0 0 !important;
-  background: transparent !important;
+  display: none !important;
   opacity: 0 !important;
-  transform: scaleY(0) !important;
-  transform-origin: bottom center !important;
-  transition: transform 0.24s ease-out, opacity 0.2s ease !important;
-  pointer-events: none !important;
-  z-index: 2 !important;
 }
 
-/* TISEPSE 2-step hover border — Step 2 (::after): top Matcha border sweeps outward with 0.14s delay */
 .monaco-workbench.modern-ui-tabs .part.panel.pane-composite-part > :is(.title, .header-or-footer) > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item:not(.icon):not(.checked)::after,
 .monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item:not(.icon):not(.checked)::after {
   content: "" !important;
   display: block !important;
   position: absolute !important;
-  top: 0 !important;
-  left: 3px !important;
-  right: 3px !important;
+  top: auto !important;
+  bottom: 3px !important;
+  left: 10px !important;
+  right: 10px !important;
   width: auto !important;
   height: 1.5px !important;
   border-radius: 9999px !important;
@@ -826,12 +810,12 @@
   opacity: 0 !important;
   transform: scaleX(0) !important;
   transform-origin: center !important;
-  transition: transform 0.24s ease-out, opacity 0.2s ease !important;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
   pointer-events: none !important;
-  z-index: 2 !important;
+  z-index: 3 !important;
 }
 
-/* Inner tab label (.spn2 role) */
+/* Inner tab label */
 .monaco-workbench.modern-ui-tabs .part.panel.pane-composite-part > :is(.title, .header-or-footer) > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item:not(.icon) > .action-label,
 .monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item:not(.icon) > .action-label {
   position: relative !important;
@@ -861,25 +845,11 @@
   margin-right: 7px !important;
 }
 
-/* Hover state — triggers TISEPSE 2-step Matcha border draw */
-.monaco-workbench.modern-ui.modern-ui-tabs .part.panel.pane-composite-part > :is(.title, .header-or-footer) > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item:not(.icon):not(.checked):hover,
-.monaco-workbench.modern-ui-tabs .part.panel.pane-composite-part > :is(.title, .header-or-footer) > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item:not(.icon):not(.checked):hover,
-.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item:not(.icon):not(.checked):hover {
-  background-color: #161D15 !important;
-  border-color: rgba(184, 242, 90, 0.22) !important;
-}
-
-.monaco-workbench.modern-ui-tabs .part.panel.pane-composite-part > :is(.title, .header-or-footer) > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item:not(.icon):not(.checked):hover::before,
-.monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item:not(.icon):not(.checked):hover::before {
-  opacity: 1 !important;
-  transform: scaleY(1) !important;
-}
-
+/* Hover state — only label text and underline change to Matcha Acid */
 .monaco-workbench.modern-ui-tabs .part.panel.pane-composite-part > :is(.title, .header-or-footer) > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item:not(.icon):not(.checked):hover::after,
 .monaco-workbench .part.panel > :is(.composite.title, .title, .header-or-footer) .composite-bar > .monaco-action-bar .action-item:not(.icon):not(.checked):hover::after {
   opacity: 1 !important;
   transform: scaleX(1) !important;
-  transition-delay: 0.14s !important;
 }
 
 .monaco-workbench.modern-ui-tabs .part.panel.pane-composite-part > :is(.title, .header-or-footer) > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item:not(.icon):not(.checked):hover > .action-label,
