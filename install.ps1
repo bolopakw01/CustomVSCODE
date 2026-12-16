@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = "Stop"
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
-function Find-WorkbenchDir {
+function Find-WorkbenchDirs {
     param([string]$OverrideDir)
 
     $roots = New-Object System.Collections.ArrayList
@@ -20,7 +20,8 @@ function Find-WorkbenchDir {
         if (${env:ProgramFiles(x86)}) { [void]$roots.Add((Join-Path ${env:ProgramFiles(x86)} "Microsoft VS Code")) }
     }
 
-    $candidates = New-Object System.Collections.ArrayList
+    $dirs = New-Object System.Collections.ArrayList
+    $seen = @{}
     foreach ($root in $roots) {
         if (-not (Test-Path $root)) { continue }
         $patterns = @(
@@ -33,18 +34,20 @@ function Find-WorkbenchDir {
             $found = Get-Item -Path $pat -ErrorAction SilentlyContinue
             if ($found) {
                 foreach ($f in @($found)) {
-                    [void]$candidates.Add($f)
+                    if (-not $seen.ContainsKey($f.DirectoryName)) {
+                        $seen[$f.DirectoryName] = $true
+                        [void]$dirs.Add($f.DirectoryName)
+                    }
                 }
             }
         }
     }
 
-    if ($candidates.Count -eq 0) {
+    if ($dirs.Count -eq 0) {
         throw "Folder instalasi VS Code (workbench.html) tidak ditemukan. Gunakan parameter -VSCodeInstallDir."
     }
 
-    $latest = $candidates | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    return $latest.DirectoryName
+    return @($dirs.ToArray())
 }
 
 function Strip-JsonComments {
@@ -199,17 +202,19 @@ $extOutJson = ConvertTo-Json -InputObject $extList.ToArray() -Depth 20 -Compress
 [System.IO.File]::WriteAllText($extJsonPath, $extOutJson, $utf8NoBom)
 Write-Host "[1/3] Theme & Icon Theme terpasang ke $dstThemeDir" -ForegroundColor Cyan
 
-# 2. Copy CSS/JS & patch workbench.html (+ sessions.html bila ada) secara standalone
-$workbenchDir = Find-WorkbenchDir -OverrideDir $VSCodeInstallDir
-Patch-HtmlEntrypoint -TargetDir $workbenchDir -HtmlFileName "workbench.html" -BackupFileName "workbench.html.bak-matcha-acid" -SrcCustomDir $srcCustomDir
+# 2. Copy CSS/JS & patch SEMUA folder workbench.html (+ sessions.html bila ada) secara standalone
+$workbenchDirs = Find-WorkbenchDirs -OverrideDir $VSCodeInstallDir
+foreach ($workbenchDir in $workbenchDirs) {
+    Patch-HtmlEntrypoint -TargetDir $workbenchDir -HtmlFileName "workbench.html" -BackupFileName "workbench.html.bak-matcha-acid" -SrcCustomDir $srcCustomDir
 
-$vsOutDir = Split-Path -Path (Split-Path -Path (Split-Path -Path $workbenchDir -Parent) -Parent) -Parent
-$sessionsDir = Join-Path $vsOutDir "sessions\electron-browser"
-if (Test-Path (Join-Path $sessionsDir "sessions.html")) {
-    Patch-HtmlEntrypoint -TargetDir $sessionsDir -HtmlFileName "sessions.html" -BackupFileName "sessions.html.bak-matcha-acid" -SrcCustomDir $srcCustomDir
-    Write-Host "[2/3] CSS & JS standalone terpasang di $workbenchDir dan $sessionsDir" -ForegroundColor Cyan
-} else {
-    Write-Host "[2/3] CSS & JS standalone terpasang di $workbenchDir" -ForegroundColor Cyan
+    $vsOutDir = Split-Path -Path (Split-Path -Path (Split-Path -Path $workbenchDir -Parent) -Parent) -Parent
+    $sessionsDir = Join-Path $vsOutDir "sessions\electron-browser"
+    if (Test-Path (Join-Path $sessionsDir "sessions.html")) {
+        Patch-HtmlEntrypoint -TargetDir $sessionsDir -HtmlFileName "sessions.html" -BackupFileName "sessions.html.bak-matcha-acid" -SrcCustomDir $srcCustomDir
+        Write-Host "[2/3] CSS & JS standalone terpasang di $workbenchDir dan $sessionsDir" -ForegroundColor Cyan
+    } else {
+        Write-Host "[2/3] CSS & JS standalone terpasang di $workbenchDir" -ForegroundColor Cyan
+    }
 }
 
 # Bersihkan sisa CSS lama di Code\User bila ada

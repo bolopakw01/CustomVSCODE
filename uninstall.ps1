@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = "Stop"
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
-function Find-WorkbenchDir {
+function Find-WorkbenchDirs {
     param([string]$OverrideDir)
 
     $roots = New-Object System.Collections.ArrayList
@@ -18,7 +18,8 @@ function Find-WorkbenchDir {
         if (${env:ProgramFiles(x86)}) { [void]$roots.Add((Join-Path ${env:ProgramFiles(x86)} "Microsoft VS Code")) }
     }
 
-    $candidates = New-Object System.Collections.ArrayList
+    $dirs = New-Object System.Collections.ArrayList
+    $seen = @{}
     foreach ($root in $roots) {
         if (-not (Test-Path $root)) { continue }
         $patterns = @(
@@ -31,18 +32,20 @@ function Find-WorkbenchDir {
             $found = Get-Item -Path $pat -ErrorAction SilentlyContinue
             if ($found) {
                 foreach ($f in @($found)) {
-                    [void]$candidates.Add($f)
+                    if (-not $seen.ContainsKey($f.DirectoryName)) {
+                        $seen[$f.DirectoryName] = $true
+                        [void]$dirs.Add($f.DirectoryName)
+                    }
                 }
             }
         }
     }
 
-    if ($candidates.Count -eq 0) {
+    if ($dirs.Count -eq 0) {
         throw "Folder instalasi VS Code (workbench.html) tidak ditemukan. Gunakan parameter -VSCodeInstallDir."
     }
 
-    $latest = $candidates | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    return $latest.DirectoryName
+    return @($dirs.ToArray())
 }
 
 function Strip-WorkbenchInjections {
@@ -100,13 +103,15 @@ function Restore-HtmlEntrypoint {
 
 Write-Host "=== Matcha Acid CustomVSCODE Uninstaller ===" -ForegroundColor Yellow
 
-$workbenchDir = Find-WorkbenchDir -OverrideDir $VSCodeInstallDir
-Restore-HtmlEntrypoint -TargetDir $workbenchDir -HtmlFileName "workbench.html" -BackupFileName "workbench.html.bak-matcha-acid"
+$workbenchDirs = Find-WorkbenchDirs -OverrideDir $VSCodeInstallDir
+foreach ($workbenchDir in $workbenchDirs) {
+    Restore-HtmlEntrypoint -TargetDir $workbenchDir -HtmlFileName "workbench.html" -BackupFileName "workbench.html.bak-matcha-acid"
 
-$vsOutDir = Split-Path -Path (Split-Path -Path (Split-Path -Path $workbenchDir -Parent) -Parent) -Parent
-$sessionsDir = Join-Path $vsOutDir "sessions\electron-browser"
-if (Test-Path (Join-Path $sessionsDir "sessions.html")) {
-    Restore-HtmlEntrypoint -TargetDir $sessionsDir -HtmlFileName "sessions.html" -BackupFileName "sessions.html.bak-matcha-acid"
+    $vsOutDir = Split-Path -Path (Split-Path -Path (Split-Path -Path $workbenchDir -Parent) -Parent) -Parent
+    $sessionsDir = Join-Path $vsOutDir "sessions\electron-browser"
+    if (Test-Path (Join-Path $sessionsDir "sessions.html")) {
+        Restore-HtmlEntrypoint -TargetDir $sessionsDir -HtmlFileName "sessions.html" -BackupFileName "sessions.html.bak-matcha-acid"
+    }
 }
 
 $legacyUserCss = Join-Path $env:APPDATA "Code\User\mac-window-controls.css"
